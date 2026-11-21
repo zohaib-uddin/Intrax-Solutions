@@ -1,23 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <!-- Stylish 'M' - Background Layer -->
-  <path 
-    d="M15 80 L15 25 L50 60 L85 25 L85 80" 
-    fill="none" 
-    stroke="#ffd900" 
-    stroke-width="10" 
-    stroke-linecap="round" 
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="intraxGradMain" x1="12" y1="12" x2="108" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#102B58" />
+      <stop offset="55%" stop-color="#086CE8" />
+      <stop offset="100%" stop-color="#0B8FF3" />
+    </linearGradient>
+    <linearGradient id="intraxGradAccent" x1="30" y1="20" x2="95" y2="95" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#086CE8" />
+      <stop offset="100%" stop-color="#0B8FF3" />
+    </linearGradient>
+  </defs>
+  <!-- Outer Geometric Hexagonal Frame -->
+  <path
+    d="M60 10L103 35V85L60 110L17 85V35L60 10Z"
+    stroke="url(#intraxGradMain)"
+    stroke-width="7"
     stroke-linejoin="round"
   />
-  
-  <!-- Bold 'I' - Foreground Layer -->
-  <path 
-    d="M44 25 H56 V85 H44 Z" 
-    fill="#ffd900"
+  <!-- Abstract Geometric Interlocking Node & Vector Pillar -->
+  <path
+    d="M36 44L60 30L84 44"
+    stroke="#0B8FF3"
+    stroke-width="7"
+    stroke-linecap="round"
+    stroke-linejoin="round"
   />
-  
-  <!-- Accent Dot - Water Drop Style -->
-  <circle 
-    cx="50" cy="12" r="6" 
-    fill="#ffd900"
+  <path
+    d="M36 76L60 90L84 76"
+    stroke="#102B58"
+    stroke-width="7"
+    stroke-linecap="round"
+    stroke-linejoin="round"
   />
+  <rect x="54" y="42" width="12" height="36" rx="4" fill="url(#intraxGradAccent)" />
+  <circle cx="60" cy="24" r="5" fill="#0B8FF3" />
 </svg>

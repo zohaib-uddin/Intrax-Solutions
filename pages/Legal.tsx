@@ -6,29 +6,24 @@ interface LegalPageProps {
 
 export const LegalPage: React.FC<LegalPageProps> = ({ title }) => {
   return (
-    <div className="bg-white py-20 px-4">
+    <div className="bg-[#FFFFFF] text-[#10213B] py-24 px-4">
       <div className="max-w-3xl mx-auto">
-        <h1 className="text-3xl font-bold mb-8 text-gray-900 border-b pb-4">{title}</h1>
-        <div className="prose prose-sm text-gray-600 space-y-4">
+        <h1 className="text-3xl font-display font-bold mb-8 text-[#10213B] border-b border-[#E3EAF3] pb-4">
+          {title}
+        </h1>
+        <div className="text-[#64748B] space-y-4 leading-relaxed">
           <p>Last updated: {new Date().toLocaleDateString()}</p>
-          <h3 className="text-lg font-bold text-gray-800">1. Introduction</h3>
+          <h3 className="text-lg font-display font-bold text-[#10213B]">1. Introduction</h3>
           <p>
-            Welcome to Intrax Media. These {title} govern your use of our website and services. By accessing our services, you agree to these terms.
+            Welcome to Intrax Solutions. These {title} govern your use of our website and digital consulting services.
           </p>
-          <h3 className="text-lg font-bold text-gray-800">2. Use of Services</h3>
+          <h3 className="text-lg font-display font-bold text-[#10213B]">2. Use of Services</h3>
           <p>
-            You agree to use our services only for lawful purposes. You are prohibited from violating any laws or regulations.
+            You agree to use our website strictly for lawful commercial inquiries and authorized engagements.
           </p>
-          <h3 className="text-lg font-bold text-gray-800">3. Intellectual Property</h3>
+          <h3 className="text-lg font-display font-bold text-[#10213B]">3. Intellectual Property</h3>
           <p>
-            The content on this website, including text, graphics, and logos, is the property of Intrax Media and is protected by copyright laws.
-          </p>
-          <h3 className="text-lg font-bold text-gray-800">4. Limitation of Liability</h3>
-          <p>
-            Intrax Media shall not be liable for any indirect, incidental, or consequential damages arising from the use of our services.
-          </p>
-          <p>
-            (This is a placeholder text for the {title}. A real document would be much longer and contain specific legal clauses.)
+            All text, case metrics, graphics, and brand marks on this website are the intellectual property of Intrax Solutions.
           </p>
         </div>
       </div>

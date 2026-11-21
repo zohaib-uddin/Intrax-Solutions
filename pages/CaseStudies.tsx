@@ -1,361 +1,278 @@
-import React, { useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { Button } from '../components/Button';
-import { ArrowLeft, TrendingUp } from 'lucide-react';
+import { AnimatedSectionBg } from '../components/AnimatedSectionBg';
+import { CaseStudyModal } from '../components/CaseStudyModal';
+import { ImageCarousel } from '../components/ImageCarousel';
+import { CASE_STUDIES } from '../data/agencyData';
+import { PORTFOLIO_BRANDS } from '../portfolioData';
+import {
+  fetchCaseStudies,
+  fetchPortfolios,
+  type CaseStudyRecord,
+  type PortfolioRecord,
+} from '../lib/api';
+import { ArrowLeft, TrendingUp, Eye, Briefcase } from 'lucide-react';
 
-// Animation Helper Component
-const FadeInSection: React.FC<{ children: React.ReactNode; className?: string; delay?: number }> = ({ children, className = "", delay = 0 }) => {
-  const domRef = useRef<HTMLDivElement>(null);
+interface CaseStudiesProps {
+  scrollToSection?: string;
+}
+
+export const CaseStudies: React.FC<CaseStudiesProps> = ({ scrollToSection }) => {
+  const location = useLocation();
+  const { section } = useParams<{ section: string }>();
+
+  const [caseStudiesList, setCaseStudiesList] = useState<CaseStudyRecord[]>(
+    CASE_STUDIES.map((cs) => ({ ...cs, code: cs.id }))
+  );
+  const [portfoliosList, setPortfoliosList] = useState<PortfolioRecord[]>(
+    PORTFOLIO_BRANDS.map((b, idx) => ({
+      id: idx + 1,
+      name: b.name,
+      slug: b.name.toLowerCase().replace(/\s+/g, '-'),
+      description: b.description || '',
+      stats: b.stats,
+      images: b.images,
+    }))
+  );
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   useEffect(() => {
-    const observer = new IntersectionObserver(entries => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-        }
-      });
-    }, { threshold: 0.1 });
-
-    const currentRef = domRef.current;
-    if (currentRef) observer.observe(currentRef);
-
+    let active = true;
+    Promise.all([
+      fetchCaseStudies().catch(() => null),
+      fetchPortfolios().catch(() => null),
+    ]).then(([csRows, pfRows]) => {
+      if (!active) return;
+      if (csRows && csRows.length > 0) setCaseStudiesList(csRows);
+      if (pfRows && pfRows.length > 0) setPortfoliosList(pfRows);
+    });
     return () => {
-      if (currentRef) observer.unobserve(currentRef);
+      active = false;
     };
   }, []);
 
-  return (
-    <div
-      ref={domRef}
-      className={`fade-in-section ${className}`}
-      style={{ transitionDelay: `${delay}ms` }}
-    >
-      {children}
-    </div>
-  );
-};
-
-export const CaseStudies: React.FC = () => {
-  const allCaseStudies = [
-    {
-      id: "01",
-      title: "Case Study 01",
-      sales: "$1,928,190.59",
-      orders: "24,035",
-      image: "/images/case study/cs 1.png",
-      badge: "$1.9M+ Total Sales",
-      storeName: "Hastamuerte",
-      period: "Jan 1 - Sep 12, 2024",
-      sessions: "1,096,505",
-      conversionRate: "1.39%",
-      avgOrderValue: "$70.63"
-    },
-    {
-      id: "02",
-      title: "Case Study 02",
-      roas: "3.58",
-      spend: "$23,919.96",
-      sales: "$85,543.55",
-      purchases: "1,507",
-      image: "/images/case study/cs 2.png",
-      badge: "ROAS 3.58",
-      period: "Aug 1 - 31, 2024",
-      totalAds: "1,159"
-    },
-    {
-      id: "03",
-      title: "Case Study 03",
-      roas: "4.12",
-      spend: "$26,933.39",
-      sales: "$111,094.31",
-      purchases: "1,821",
-      image: "/images/case study/cs 3.png",
-      badge: "ROAS 4.12",
-      period: "Aug 1 - 31, 2024",
-      totalAds: "1,431"
-    },
-    {
-      id: "04",
-      title: "Case Study 04",
-      sales: "$404,038.45",
-      orders: "4,418",
-      image: "/images/case study/cs 4.png",
-      badge: "$404K+ Total Sales",
-      storeName: "Sweetapolita",
-      period: "Jan 1 - Sep 1, 2024",
-      sessions: "212,392",
-      conversionRate: "1.98%",
-      avgOrderValue: "$87.48"
-    },
-    {
-      id: "05",
-      title: "Case Study 05",
-      sales: "$168,327.29",
-      orders: "2,827",
-      image: "/images/case study/cs 5.png",
-      badge: "$168K+ Total Sales",
-      period: "Oct 1 - Dec 28, 2023",
-      sessions: "164,457",
-      conversionRate: "1.23%",
-      avgOrderValue: "$52.41"
-    },
-    {
-      id: "06",
-      title: "Case Study 06",
-      image: "/images/case study/cs 6.png",
-      badge: "Ad Creative Strategy",
-      storeName: "Threat Llama",
-      period: "Q4 2023",
-      adType: "Facebook & Instagram Stories"
-    },
-    {
-      id: "07",
-      title: "Case Study 07",
-      roas: "5.82",
-      spend: "$11,078.82",
-      sales: "$64,506.36",
-      purchases: "834",
-      image: "/images/case study/cs 7.png",
-      badge: "ROAS 5.82",
-      period: "Oct 1 - Dec 31, 2023",
-      totalAds: "790"
-    },
-    {
-      id: "08",
-      title: "Case Study 08",
-      roas: "6.49",
-      spend: "$21,096.24",
-      sales: "$136,857.74",
-      purchases: "1,772",
-      image: "/images/case study/cs 8.png",
-      badge: "ROAS 6.49",
-      period: "Oct 1 - Dec 31, 2023",
-      totalCampaigns: "71"
-    },
-    {
-      id: "09",
-      title: "Case Study 09",
-      roas: "6.44",
-      spend: "£342,464.40",
-      sales: "£2,204,453.63",
-      purchases: "43,851",
-      image: "/images/case study/cs 9.png",
-      badge: "ROAS 6.44",
-      period: "Jan 1 - Jul 31, 2023",
-      reach: "47,660,522"
-    },
-    {
-      id: "10",
-      title: "Case Study 10",
-      roas: "7.66",
-      spend: "£819,357.83",
-      sales: "£6,276,202.80",
-      purchases: "122,065",
-      image: "/images/case study/cs 10.png",
-      badge: "ROAS 7.66",
-      period: "Aug 1 - Dec 31, 2023",
-      reach: "110,946,137"
-    },
-    {
-      id: "11",
-      title: "Case Study 11",
-      roas: "3.43",
-      spend: "£895,959.60",
-      sales: "£3,074,102.72",
-      purchases: "71,478",
-      image: "/images/case study/cs 11.png",
-      badge: "ROAS 3.43",
-      period: "May 1 - Aug 10, 2024",
-      reach: "113,137,796"
-    },
-    {
-      id: "12",
-      title: "Case Study 12",
-      sales: "$410,825.91",
-      orders: "2,537",
-      image: "/images/case study/cs 12.png",
-      badge: "$410K+ Total Sales",
-      storeName: "Backgammon Galaxy",
-      period: "Sep 1, 2023 - Apr 30, 2024",
-      sessions: "157,055",
-      conversionRate: "1.45%",
-      avgOrderValue: "$159.55"
-    },
-    {
-      id: "13",
-      title: "Case Study 13",
-      sales: "$277,286.66",
-      orders: "1,733",
-      image: "/images/case study/cs 13.png",
-      badge: "$277K+ Total Sales",
-      storeName: "Backgammon Galaxy",
-      period: "Jan 1 - Aug 9, 2024",
-      sessions: "134,914",
-      conversionRate: "1.13%",
-      avgOrderValue: "$158.12"
-    },
-    {
-      id: "14",
-      title: "Case Study 14",
-      image: "/images/case study/cs 14.png",
-      badge: "Email Campaigns",
-      storeName: "The Moss Way",
-      period: "Jun - Jul 2024",
-      emailRevenue: "£15,000+",
-      campaigns: "15+ Email Campaigns"
-    },
-    {
-      id: "15",
-      title: "Case Study 15",
-      sales: "£184,647.48",
-      image: "/images/case study/cs 15.png",
-      badge: "£184K+ Total Revenue",
-      storeName: "The Moss Way",
-      period: "Feb 5 - Aug 3, 2024",
-      attributedRevenue: "£72,717.94",
-      emailPercentage: "39.38%"
+  useEffect(() => {
+    const targetId =
+      section ||
+      (location.hash ? location.hash.replace('#', '') : '') ||
+      scrollToSection;
+    if (targetId) {
+      const timer = setTimeout(() => {
+        const el = document.getElementById(targetId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 150);
+      return () => clearTimeout(timer);
     }
-  ];
+  }, [section, location.hash, scrollToSection, portfoliosList.length]);
 
   return (
-    <div className="bg-white text-black font-sans selection:bg-brand-500 selection:text-white min-h-screen pb-24">
-      <style>{`
-        .fade-in-section {
-          opacity: 0;
-          transform: translateY(40px);
-          transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-          will-change: opacity, transform;
-        }
-        .fade-in-section.is-visible {
-          opacity: 1;
-          transform: none;
-        }
-      `}</style>
-
+    <div className="bg-[#080D18] text-white font-sans min-h-screen">
       {/* Header */}
-      <section className="pt-32 pb-16 text-center">
-        <FadeInSection>
-          <div className="max-w-7xl mx-auto px-4">
-            <Link to="/" className="mb-8 inline-flex items-center text-gray-400 hover:text-brand-500 transition-colors font-bold uppercase tracking-widest text-xs group">
-              <ArrowLeft size={16} className="mr-2 group-hover:-translate-x-1 transition-transform" />
-              Back to Home
-            </Link>
-            <h1 className="text-5xl md:text-7xl font-display font-black text-black uppercase tracking-tight mb-6">
-              E-commerce <span className="text-brand-500">Marketing Case Studies</span>
-            </h1>
-            <p className="text-gray-600 max-w-2xl mx-auto font-medium text-lg">
-              Explore our full range of successful campaigns and real-time results across various industries and platforms.
-            </p>
+      <section className="relative pt-24 pb-16 text-center overflow-hidden border-b border-[#25344B]">
+        <AnimatedSectionBg mode="icons" seed={5} />
+        <div className="max-w-7xl mx-auto px-4 relative z-10">
+          <Link
+            to="/"
+            className="mb-8 inline-flex items-center text-slate-400 hover:text-[#0B8FF3] transition-colors font-bold uppercase tracking-widest text-xs group"
+          >
+            <ArrowLeft size={15} className="mr-2 group-hover:-translate-x-1 transition-transform" />
+            <span>Back to Home</span>
+          </Link>
+
+          <h1 className="text-4xl sm:text-5xl md:text-6xl font-display font-extrabold text-white uppercase tracking-tight mb-5">
+            Case Studies &amp; <span className="text-[#0B8FF3] blue-glow">Portfolio</span>
+          </h1>
+          <p className="text-slate-300 max-w-2xl mx-auto font-medium text-base sm:text-lg mb-8">
+            Verified campaign performance, revenue outcomes, and full-scale e-commerce brand portfolios engineered by Intrax Solutions across global markets.
+          </p>
+
+          <div className="flex flex-wrap justify-center gap-3">
+            <a
+              href="#case-studies"
+              className="px-5 py-2.5 rounded-xl bg-[#086CE8] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#0B8FF3] transition-colors"
+            >
+              Case Studies ({caseStudiesList.length})
+            </a>
+            <a
+              href="#portfolio"
+              className="px-5 py-2.5 rounded-xl bg-[#111C2E] border border-[#25344B] hover:border-[#086CE8] text-slate-200 text-xs font-bold uppercase tracking-wider transition-colors"
+            >
+              Portfolio ({portfoliosList.length})
+            </a>
           </div>
-        </FadeInSection>
+        </div>
       </section>
 
-      {/* Grid */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
-          {allCaseStudies.map((cs, idx) => (
-            <FadeInSection key={cs.id} delay={idx * 50} className="bg-white rounded-[2rem] p-8 border-2 border-brand-100 hover:border-brand-500 transition-all hover:shadow-2xl hover:shadow-brand-500/10 group">
-              <div className="flex justify-between items-start mb-8">
-                <h3 className="text-2xl font-black text-black group-hover:text-brand-500 transition-colors">{cs.title}</h3>
-                <div className="bg-brand-500 text-white px-4 py-2 rounded-lg text-xs font-black transform rotate-2">{cs.badge}</div>
+      {/* SECTION 1: E-COMMERCE CASE STUDIES */}
+      <section
+        id="case-studies"
+        className="relative py-20 bg-[#F5F8FC] text-[#10213B] overflow-hidden scroll-mt-24"
+      >
+        <AnimatedSectionBg mode="light-ambient" seed={2} />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <div className="text-center mb-14">
+            <span className="text-xs font-bold uppercase tracking-widest text-[#086CE8]">
+              Verified Metrics
+            </span>
+            <h2 className="text-3xl sm:text-5xl font-display font-extrabold text-[#10213B] mt-2 mb-3 uppercase tracking-tight">
+              E-Commerce <span className="text-[#086CE8]">Case Studies</span>
+            </h2>
+            <p className="text-[#64748B] max-w-2xl mx-auto text-sm sm:text-base">
+              Click any case study dashboard preview below to inspect detailed acquisition metrics.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+            {caseStudiesList.map((cs, idx) => (
+              <div
+                key={cs.id}
+                className="bg-white rounded-2xl p-6 sm:p-7 border border-[#E3EAF3] hover:border-[#086CE8] transition-all shadow-sm hover:shadow-[0_20px_45px_rgba(16,43,88,0.08)] group flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex justify-between items-start gap-3 mb-4">
+                    <div>
+                      <h3 className="text-xl sm:text-2xl font-display font-bold text-[#10213B] group-hover:text-[#086CE8] transition-colors">
+                        {cs.title}
+                      </h3>
+                      {cs.storeName && (
+                        <p className="text-xs font-bold text-[#64748B] mt-0.5">{cs.storeName}</p>
+                      )}
+                    </div>
+                    <span className="bg-[#086CE8] text-white px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap">
+                      {cs.badge}
+                    </span>
+                  </div>
+
+                  <p className="text-[#64748B] font-medium mb-6 text-sm leading-relaxed">
+                    {cs.summary}
+                  </p>
+                </div>
+
+                {/* Single Full-Color Image Preview with Eye Icon Trigger */}
+                <div
+                  onClick={() => setActiveIndex(idx)}
+                  className="relative rounded-xl h-56 overflow-hidden border border-[#E3EAF3] group-hover:border-[#086CE8] transition-colors cursor-pointer"
+                >
+                  <img
+                    src={cs.image}
+                    alt={`Intrax Solutions ${cs.title}`}
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    referrerPolicy="no-referrer"
+                  />
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setActiveIndex(idx);
+                    }}
+                    aria-label={`Inspect ${cs.title}`}
+                    className="absolute top-3 right-3 w-10 h-10 rounded-full bg-[#080D18]/85 hover:bg-[#086CE8] border border-[#25344B] text-white flex items-center justify-center shadow-lg transition-all cursor-pointer"
+                  >
+                    <Eye size={18} />
+                  </button>
+                </div>
               </div>
-              <p className="text-gray-600 font-medium mb-8 text-sm">
-                {cs.id === "01" && (
-                  <>
-                    <span className="text-brand-500 font-black">Hastamuerte</span> Achieved <span className="text-brand-500 font-black">$1,928,190.59</span> In Total Sales With <span className="text-brand-500 font-black">24,035 Orders</span>. Drove <span className="text-brand-500 font-black">1,096,505 Sessions</span> At <span className="text-brand-500 font-black">1.39% Conversion Rate</span> During <span className="text-brand-500 font-black">Jan 1 - Sep 12, 2024</span>.
-                  </>
-                )}
-                {cs.id === "02" && (
-                  <>
-                    Generated <span className="text-brand-500 font-black">$85,543.55</span> In Purchase Value With <span className="text-brand-500 font-black">$23,919.96 Ad Spend</span>. Ran <span className="text-brand-500 font-black">1,159 Active Ads</span> During <span className="text-brand-500 font-black">Aug 1 - 31, 2024</span>, Delivering <span className="text-brand-500 font-black">1,507 Purchases</span> At <span className="text-brand-500 font-black">3.58 ROAS</span>.
-                  </>
-                )}
-                {cs.id === "03" && (
-                  <>
-                    Achieved <span className="text-brand-500 font-black">$111,094.31</span> In Revenue With <span className="text-brand-500 font-black">$26,933.39 Ad Investment</span>. Managed <span className="text-brand-500 font-black">1,431 Ads</span> During <span className="text-brand-500 font-black">Aug 1 - 31, 2024</span>, Securing <span className="text-brand-500 font-black">1,821 Purchases</span> At <span className="text-brand-500 font-black">4.12 ROAS</span>.
-                  </>
-                )}
-                {cs.id === "04" && (
-                  <>
-                    <span className="text-brand-500 font-black">Sweetapolita</span> Generated <span className="text-brand-500 font-black">$404,038.45</span> With <span className="text-brand-500 font-black">4,418 Orders</span>. Achieved <span className="text-brand-500 font-black">1.98% Conversion Rate</span> Across <span className="text-brand-500 font-black">212,392 Sessions</span> During <span className="text-brand-500 font-black">Jan 1 - Sep 1, 2024</span>.
-                  </>
-                )}
-                {cs.id === "05" && (
-                  <>
-                    Delivered <span className="text-brand-500 font-black">$168,327.29</span> In Total Sales With <span className="text-brand-500 font-black">2,827 Orders</span>. Reached <span className="text-brand-500 font-black">164,457 Sessions</span> At <span className="text-brand-500 font-black">1.23% Conversion Rate</span> During <span className="text-brand-500 font-black">Oct 1 - Dec 28, 2023</span>.
-                  </>
-                )}
-                {cs.id === "06" && (
-                  <>
-                    <span className="text-brand-500 font-black">Threat Llama</span> Launched Multi-Creative Ad Campaigns Across <span className="text-brand-500 font-black">Facebook & Instagram Stories</span>. Executed Strategic Ad Positioning During <span className="text-brand-500 font-black">Q4 2023</span> For Maximum Audience Engagement.
-                  </>
-                )}
-                {cs.id === "07" && (
-                  <>
-                    Generated <span className="text-brand-500 font-black">$64,506.36</span> With <span className="text-brand-500 font-black">$11,078.82 Ad Spend</span>. Operated <span className="text-brand-500 font-black">790 Ads</span> During <span className="text-brand-500 font-black">Oct 1 - Dec 31, 2023</span>, Driving <span className="text-brand-500 font-black">834 Purchases</span> At <span className="text-brand-500 font-black">5.82 ROAS</span>.
-                  </>
-                )}
-                {cs.id === "08" && (
-                  <>
-                    Achieved <span className="text-brand-500 font-black">$136,857.74</span> In Revenue With <span className="text-brand-500 font-black">$21,096.24 Investment</span>. Managed <span className="text-brand-500 font-black">71 Campaigns</span> During <span className="text-brand-500 font-black">Oct 1 - Dec 31, 2023</span>, Securing <span className="text-brand-500 font-black">1,772 Purchases</span> At <span className="text-brand-500 font-black">6.49 ROAS</span>.
-                  </>
-                )}
-                {cs.id === "09" && (
-                  <>
-                    Delivered <span className="text-brand-500 font-black">£2,204,453.63</span> With <span className="text-brand-500 font-black">£342,464.40 Ad Spend</span>. Reached <span className="text-brand-500 font-black">47,660,522 People</span> During <span className="text-brand-500 font-black">Jan 1 - Jul 31, 2023</span>, Generating <span className="text-brand-500 font-black">43,851 Purchases</span> At <span className="text-brand-500 font-black">6.44 ROAS</span>.
-                  </>
-                )}
-                {cs.id === "10" && (
-                  <>
-                    Generated <span className="text-brand-500 font-black">£6,276,202.80</span> With <span className="text-brand-500 font-black">£819,357.83 Investment</span>. Achieved <span className="text-brand-500 font-black">110,946,137 Reach</span> During <span className="text-brand-500 font-black">Aug 1 - Dec 31, 2023</span>, Securing <span className="text-brand-500 font-black">122,065 Purchases</span> At <span className="text-brand-500 font-black">7.66 ROAS</span>.
-                  </>
-                )}
-                {cs.id === "11" && (
-                  <>
-                    Achieved <span className="text-brand-500 font-black">£3,074,102.72</span> In Revenue With <span className="text-brand-500 font-black">£895,959.60 Ad Spend</span>. Reached <span className="text-brand-500 font-black">113,137,796 Users</span> During <span className="text-brand-500 font-black">May 1 - Aug 10, 2024</span>, Driving <span className="text-brand-500 font-black">71,478 Purchases</span> At <span className="text-brand-500 font-black">3.43 ROAS</span>.
-                  </>
-                )}
-                {cs.id === "12" && (
-                  <>
-                    <span className="text-brand-500 font-black">Backgammon Galaxy</span> Generated <span className="text-brand-500 font-black">$410,825.91</span> With <span className="text-brand-500 font-black">2,537 Orders</span>. Achieved <span className="text-brand-500 font-black">1.45% Conversion Rate</span> Across <span className="text-brand-500 font-black">157,055 Sessions</span> During <span className="text-brand-500 font-black">Sep 1, 2023 - Apr 30, 2024</span>.
-                  </>
-                )}
-                {cs.id === "13" && (
-                  <>
-                    <span className="text-brand-500 font-black">Backgammon Galaxy</span> Delivered <span className="text-brand-500 font-black">$277,286.66</span> With <span className="text-brand-500 font-black">1,733 Orders</span>. Reached <span className="text-brand-500 font-black">134,914 Sessions</span> At <span className="text-brand-500 font-black">1.13% Conversion Rate</span> During <span className="text-brand-500 font-black">Jan 1 - Aug 9, 2024</span>.
-                  </>
-                )}
-                {cs.id === "14" && (
-                  <>
-                    <span className="text-brand-500 font-black">The Moss Way</span> Executed <span className="text-brand-500 font-black">15+ Email Campaigns</span> Generating <span className="text-brand-500 font-black">£15,000+</span> In Revenue. Campaigns Ran During <span className="text-brand-500 font-black">Jun - Jul 2024</span> With High Open & Click Rates Across All Segments.
-                  </>
-                )}
-                {cs.id === "15" && (
-                  <>
-                    <span className="text-brand-500 font-black">The Moss Way</span> Achieved <span className="text-brand-500 font-black">£184,647.48</span> Total Revenue With <span className="text-brand-500 font-black">39.38% Attributed</span>. Email Marketing Generated <span className="text-brand-500 font-black">£72,717.94</span> During <span className="text-brand-500 font-black">Feb 5 - Aug 3, 2024</span>.
-                  </>
-                )}
-              </p>
-              <div className="bg-brand-50 rounded-2xl h-64 flex items-end relative overflow-hidden border border-brand-100 group-hover:bg-white transition-colors">
-                <img src={cs.image} alt={`Intrax Media E-commerce Case Study ${cs.id} - ${cs.storeName || 'Successful Campaign'} Result`} className="absolute inset-0 w-full h-full object-cover opacity-40 group-hover:opacity-100 transition-opacity" />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 2: PORTFOLIO SHOWCASE */}
+      <section
+        id="portfolio"
+        className="bg-[#FFFFFF] text-[#10213B] py-24 border-t border-[#E3EAF3] scroll-mt-24"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-16 pb-10 border-b border-[#E3EAF3]">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#F5F8FC] border border-[#E3EAF3] text-[#086CE8] text-xs font-bold uppercase tracking-widest mb-4">
+              <Briefcase size={14} />
+              <span>Brand Partnerships</span>
+            </div>
+            <h2 className="text-3xl sm:text-5xl font-display font-extrabold text-[#10213B] uppercase tracking-tight mb-3">
+              Portfolio
+            </h2>
+            <p className="text-[#64748B] max-w-2xl mx-auto text-sm sm:text-base">
+              Deep-dive growth breakdowns and campaign visuals across ambitious e-commerce labels scaled by Intrax Solutions.
+            </p>
+          </div>
+
+          <div className="space-y-24">
+            {portfoliosList.map((item, index) => (
+              <div
+                key={item.id}
+                id={item.slug || item.name.toLowerCase().replace(/\s+/g, '-')}
+                className="flex flex-col lg:flex-row gap-12 lg:gap-16 items-center border-b border-[#E3EAF3] pb-20 last:border-0 last:pb-0 scroll-mt-28"
+              >
+                <div className="w-full lg:w-1/2">
+                  <span className="text-xs font-bold uppercase tracking-widest text-[#086CE8]">
+                    Partner Brand {String(index + 1).padStart(2, '0')}
+                  </span>
+                  <h3 className="text-3xl sm:text-4xl font-display font-extrabold text-[#10213B] mt-2 mb-2 uppercase tracking-tight">
+                    {item.name}
+                  </h3>
+                  {item.description && (
+                    <p className="text-[#64748B] font-semibold mb-8 uppercase tracking-wider text-sm">
+                      {item.description}
+                    </p>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-6">
+                    {item.stats.map((stat, i) => (
+                      <div
+                        key={i}
+                        className="bg-[#F5F8FC] border border-[#E3EAF3] rounded-2xl p-5"
+                      >
+                        <div className="text-2xl sm:text-4xl font-display font-extrabold text-[#086CE8] mb-1.5 tabular-nums">
+                          {stat.value}
+                        </div>
+                        <div className="text-[#64748B] font-bold text-xs uppercase tracking-wider">
+                          {stat.label}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="w-full lg:w-1/2">
+                  <ImageCarousel
+                    images={item.images}
+                    name={item.name}
+                    height="h-[300px] sm:h-[400px]"
+                  />
+                </div>
               </div>
-            </FadeInSection>
-          ))}
+            ))}
+          </div>
         </div>
       </section>
 
       {/* Bottom CTA */}
-      <section className="mt-24 text-center">
-        <FadeInSection>
-          <div className="inline-block p-4 bg-brand-50 rounded-full mb-8">
-            <TrendingUp className="text-brand-500" size={40} />
+      <section className="relative py-20 bg-[#0D1524] border-t border-[#25344B] text-center overflow-hidden">
+        <AnimatedSectionBg mode="ambient" seed={1} />
+        <div className="max-w-3xl mx-auto px-4 relative z-10">
+          <div className="inline-flex w-16 h-16 rounded-2xl bg-[#111C2E] border border-[#25344B] items-center justify-center mb-6">
+            <TrendingUp className="text-[#0B8FF3]" size={32} />
           </div>
-          <h2 className="text-4xl font-display font-black mb-8 text-black">READY TO BE NEXT?</h2>
+          <h2 className="text-3xl sm:text-4xl font-display font-extrabold mb-6 text-white uppercase">
+            Ready To Be Our Next Case Study?
+          </h2>
           <Link to="/contact">
-            <Button variant="black" size="lg" className="shadow-2xl">BOOK A DISCOVERY CALL</Button>
+            <Button variant="primary" size="lg">
+              Book a Discovery Call
+            </Button>
           </Link>
-        </FadeInSection>
+        </div>
       </section>
+
+      <CaseStudyModal
+        studies={caseStudiesList}
+        activeIndex={activeIndex}
+        onClose={() => setActiveIndex(null)}
+        onChangeIndex={setActiveIndex}
+      />
     </div>
   );
 };

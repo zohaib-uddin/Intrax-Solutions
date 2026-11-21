@@ -1,987 +1,1003 @@
-// import express from "express";
-// import { createServer as createViteServer } from "vite";
-// import cors from "cors";
-// import dotenv from "dotenv";
-// import { createClient } from "@supabase/supabase-js";
-// import ExcelJS from "exceljs";
-// import path from "path";
-// import fs from "fs";
-// import pkg from "pg";
-
-// dotenv.config();
-
-// const { Pool } = pkg;
-// const app = express();
-// const PORT = 3000;
-
-// // Supabase Client
-// const supabaseUrl = process.env.SUPABASE_URL || "";
-// const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-// const supabase = createClient(supabaseUrl, supabaseServiceKey);
-
-// app.use(cors());
-// app.use(express.json({ limit: "50mb" }));
-// app.use(express.urlencoded({ limit: "50mb", extended: true }));
-
-// // Excel File Path
-// const EXCEL_FILE_PATH = path.join(process.cwd(), "scheduled_meetings.xlsx");
-
-// // Helper to append to Excel
-// async function appendToExcel(data: any) {
-//   let workbook = new ExcelJS.Workbook();
-//   let worksheet;
-
-//   if (fs.existsSync(EXCEL_FILE_PATH)) {
-//     await workbook.xlsx.readFile(EXCEL_FILE_PATH);
-//     worksheet = workbook.getWorksheet("Meetings");
-//   } else {
-//     worksheet = workbook.addWorksheet("Meetings");
-//     worksheet.columns = [
-//       { header: "ID", key: "id", width: 10 },
-//       { header: "Full Name", key: "full_name", width: 25 },
-//       { header: "Email", key: "email", width: 30 },
-//       { header: "Guest Emails", key: "guest_emails", width: 30 },
-//       { header: "Business Name", key: "business_name", width: 25 },
-//       { header: "Service Interested", key: "service_interested", width: 25 },
-//       { header: "Monthly Revenue", key: "monthly_revenue", width: 20 },
-//       { header: "Project Budget", key: "project_budget", width: 20 },
-//       { header: "Website URL", key: "website_url", width: 30 },
-//       { header: "Target Audience", key: "target_audience", width: 25 },
-//       { header: "Timeline", key: "timeline", width: 20 },
-//       { header: "Additional Details", key: "additional_details", width: 40 },
-//       { header: "Existing Website", key: "existing_website", width: 15 },
-//       { header: "Meeting Date", key: "meeting_date", width: 15 },
-//       { header: "Meeting Time", key: "meeting_time", width: 15 },
-//       { header: "Timezone", key: "timezone", width: 20 },
-//       { header: "Meeting Link", key: "meeting_link", width: 40 },
-//       { header: "IP Address", key: "ip_address", width: 20 },
-//       { header: "Created At", key: "created_at", width: 25 },
-//     ];
-//     worksheet.getRow(1).font = { bold: true };
-//   }
-
-//   worksheet?.addRow(data);
-//   await workbook.xlsx.writeFile(EXCEL_FILE_PATH);
-// }
-
-// // Calendly Webhook Endpoint
-// app.post("/api/webhooks/calendly", async (req, res) => {
-//   const event = req.body;
-
-//   // Verify event type
-//   if (event.event !== "invitee.created") {
-//     return res.status(200).send("Event ignored");
-//   }
-
-//   const payload = event.payload;
-//   const questions = payload.questions_and_answers || [];
-
-//   // Map custom questions
-//   const findAnswer = (q: string) => questions.find((item: any) => item.question.includes(q))?.answer || "";
-
-//   const meetingData = {
-//     full_name: payload.name,
-//     email: payload.email,
-//     guest_emails: payload.guests?.map((g: any) => g.email).join(", ") || "",
-//     business_name: findAnswer("business name"),
-//     service_interested: findAnswer("service are you interested in"),
-//     monthly_revenue: findAnswer("Monthly revenue"),
-//     project_budget: findAnswer("Project budget range"),
-//     website_url: findAnswer("Website URL"),
-//     target_audience: findAnswer("target audience"),
-//     timeline: findAnswer("Expected project timeline"),
-//     additional_details: findAnswer("additional details"),
-//     existing_website: findAnswer("existing website"),
-//     meeting_date: new Date(payload.scheduled_event.start_time).toLocaleDateString(),
-//     meeting_time: new Date(payload.scheduled_event.start_time).toLocaleTimeString(),
-//     timezone: payload.timezone,
-//     meeting_link: payload.scheduled_event.location?.join_url || "Check Email",
-//     ip_address: req.headers["x-forwarded-for"] || req.socket.remoteAddress,
-//     created_at: new Date().toISOString(),
-//   };
-
-//   try {
-//     // 1. Save to Supabase
-//     if (supabaseUrl && supabaseServiceKey) {
-//       const { error } = await supabase.from("scheduled_meetings").insert([meetingData]);
-//       if (error) console.error("Supabase Insert Error:", error);
-//     }
-
-//     // 2. Save to Excel
-//     await appendToExcel(meetingData);
-
-//     res.status(200).send("Webhook processed successfully");
-//   } catch (err) {
-//     console.error("Webhook Processing Error:", err);
-//     res.status(500).send("Internal Server Error");
-//   }
-// });
-
-// // Contact Form Submission Endpoint
-// app.post("/api/contact", async (req, res) => {
-//   const contactData = {
-//     ...req.body,
-//     created_at: new Date().toISOString(),
-//   };
-
-//   try {
-//     if (supabaseUrl && supabaseServiceKey) {
-//       const { error } = await supabase.from("contact_submissions").insert([contactData]);
-//       if (error) {
-//         console.error("Supabase Insert Error (Contact):", error);
-//         return res.status(500).json({ error: "Failed to save message" });
-//       }
-//     }
-//     res.status(200).json({ message: "Message sent successfully" });
-//   } catch (err) {
-//     console.error("Contact Submission Error:", err);
-//     res.status(500).json({ error: "Internal Server Error" });
-//   }
-// });
-
-// // Health check
-// app.get("/api/health", (req, res) => {
-//   res.json({ status: "ok" });
-// });
-
-// // Database diagnostics endpoint
-// app.get("/api/db-diagnose", async (req, res) => {
-//   if (!dbUrl) {
-//     return res.json({
-//       configured: false,
-//       error: "No NEON_DATABASE_URL or DATABASE_URL environment variable is set."
-//     });
-//   }
-
-//   if (!dbPool) {
-//     return res.json({
-//       configured: true,
-//       poolInitialized: false,
-//       error: "Pool is not initialized. Check server startup logs."
-//     });
-//   }
-
-//   try {
-//     const start = Date.now();
-//     const result = await dbPool.query("SELECT NOW() as current_time, version();");
-//     const duration = Date.now() - start;
-
-//     return res.json({
-//       success: true,
-//       durationMs: duration,
-//       result: result.rows[0],
-//       connectionStringPrefix: dbUrl.substring(0, Math.min(30, dbUrl.length)) + "..."
-//     });
-//   } catch (err: any) {
-//     return res.status(500).json({
-//       success: false,
-//       error: err.message || String(err),
-//       code: err.code,
-//       detail: err.detail,
-//       hint: err.hint,
-//       stack: err.stack,
-//       connectionStringPrefix: dbUrl.substring(0, Math.min(30, dbUrl.length)) + "..."
-//     });
-//   }
-// });
-
-// // Neon Database Setup (PostgreSQL) with local fallback
-// const dbUrl = process.env.NEON_DATABASE_URL || process.env.DATABASE_URL;
-// let dbPool: any = null;
-
-// if (dbUrl) {
-//   let finalDbUrl = dbUrl;
-//   if (!finalDbUrl.includes("localhost") && !finalDbUrl.includes("127.0.0.1") && !finalDbUrl.includes("sslmode=")) {
-//     finalDbUrl += finalDbUrl.includes("?") ? "&sslmode=verify-full" : "?sslmode=verify-full";
-//   }
-
-//   console.log("[Neon Database] Connection string found. Initializing Pool with 15s timeout...");
-//   dbPool = new Pool({
-//     connectionString: finalDbUrl,
-//     ssl: dbUrl.includes("localhost") || dbUrl.includes("127.0.0.1") ? false : { rejectUnauthorized: false },
-//     connectionTimeoutMillis: 15000, // wait max 15 seconds for connection to handle serverless cold starts
-//     idleTimeoutMillis: 10000 // close idle clients after 10s
-//   });
-// } else {
-//   console.warn("[Neon Database] No NEON_DATABASE_URL or DATABASE_URL provided. Operating with local file storage fallback.");
-// }
-
-// // JSON Stores Setup (Fallback)
-// const COURSES_FILE_PATH = path.join(process.cwd(), "courses.json");
-// const USERS_FILE_PATH = path.join(process.cwd(), "users.json");
-
-// // Intrax Media Course Outlines - Seeding data
-// const initialCourses = [
-//   {
-//     "id": "course-1",
-//     "title": "UAE A to Z Dropshipping & Whitelabeling Mastery Program By Intrax Media",
-//     "overview": "Learn how to establish, brand, and scale a highly profitable whitelabel Shopify store in the UAE/GCC market from scratch.",
-//     "description": "This premium blueprint covers product sourcing from local suppliers, customs clearance, inventory branding, whitelabel strategy, and advanced GCC marketing campaigns. Ideal for beginners and intermediate sellers who want to achieve 10k+ AED monthly profits.",
-//     "image": "https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&q=80&w=800",
-//     "videos": [
-//       {
-//         "title": "Module 1: GCC & UAE Market Fundamentals",
-//         "videoLink": "https://www.loom.com/embed/f84bf8e5c4a548238712fa9b47e5b128",
-//         "description": "Introduction to UAE dropshipping ecosystem, license requirements, and COD (Cash on Delivery) mechanics."
-//       },
-//       {
-//         "title": "Module 2: High-Margin Sourcing & Whitelabeling in UAE",
-//         "videoLink": "https://www.loom.com/embed/f84bf8e5c4a548238712fa9b47e5b128",
-//         "description": "How to source hot winning products locally via warehouses in Dubai and negotiate bulk pricing for whitelabel branding."
-//       },
-//       {
-//         "title": "Module 3: Premium Shopify Checkout Optimization",
-//         "videoLink": "https://www.loom.com/embed/f84bf8e5c4a548238712fa9b47e5b128",
-//         "description": "Step-by-step custom layout configuration, single-page order form setup, and conversion rate optimizations."
-//       }
-//     ]
-//   },
-//   {
-//     "id": "course-2",
-//     "title": "TikTok Ads Mastery 2025 | Beginner to Expert",
-//     "overview": "Master the world's most engaging ad network to generate immediate impulse sales and build sustained brand awareness.",
-//     "description": "Step-by-step masterclass on launching viral TikTok campaigns, scaling budgets safely, custom pixel integration, Spark Ads, and building highly persuasive AI UGC ads that convert cold audience traffic instantly.",
-//     "image": "https://images.unsplash.com/photo-1611162617474-5b21e879e113?auto=format&fit=crop&q=80&w=800",
-//     "videos": [
-//       {
-//         "title": "Module 1: Custom TikTok Pixel Hook & Setup",
-//         "videoLink": "https://www.loom.com/embed/f84bf8e5c4a548238712fa9b47e5b128",
-//         "description": "Unlocking deep optimization telemetry, event tracking, and resolving standard attribution problems."
-//       },
-//       {
-//         "title": "Module 2: Seducing Audiences on TikTok and Bidding Strategy",
-//         "videoLink": "https://www.loom.com/embed/f84bf8e5c4a548238712fa9b47e5b128",
-//         "description": "How to design custom audiences, utilize broad scale bidding patterns, and structure ABO/CBO campaigns."
-//       },
-//       {
-//         "title": "Module 3: Creator Marketplace & AI UGC Creative Strategy",
-//         "videoLink": "https://www.loom.com/embed/f84bf8e5c4a548238712fa9b47e5b128",
-//         "description": "Creating viral hooks, scriptwriting blueprints for ecom brands, and scripting high CTR product testimonials."
-//       }
-//     ]
-//   }
-// ];
-
-// // Bootstrap database tables
-// async function bootstrapDatabase() {
-//   if (!dbPool) return;
-//   try {
-//     console.log("[Neon Database] Checking and bootstrapping tables...");
-    
-//     // Create users table
-//     await dbPool.query(`
-//       CREATE TABLE IF NOT EXISTS users (
-//         id VARCHAR(255) PRIMARY KEY,
-//         name VARCHAR(255) NOT NULL,
-//         email VARCHAR(255) UNIQUE NOT NULL,
-//         password VARCHAR(255),
-//         role VARCHAR(50) DEFAULT 'user',
-//         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-//         first_name VARCHAR(255),
-//         last_name VARCHAR(255)
-//       )
-//     `);
-
-//     // Ensure first_name and last_name exist if table already existed
-//     try {
-//       await dbPool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS first_name VARCHAR(255)");
-//       await dbPool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS last_name VARCHAR(255)");
-//     } catch (e) {
-//       console.log("[Neon Database] Columns first_name and last_name might already exist or auto-created.");
-//     }
-
-//     // Create courses table
-//     await dbPool.query(`
-//       CREATE TABLE IF NOT EXISTS courses (
-//         id VARCHAR(255) PRIMARY KEY,
-//         title VARCHAR(255) NOT NULL,
-//         overview TEXT NOT NULL,
-//         description TEXT,
-//         image TEXT,
-//         videos JSONB DEFAULT '[]'::jsonb,
-//         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-//       )
-//     `);
-
-//     // Ensure course columns exist if table already existed
-//     try {
-//       await dbPool.query("ALTER TABLE courses ADD COLUMN IF NOT EXISTS description TEXT");
-//       await dbPool.query("ALTER TABLE courses ADD COLUMN IF NOT EXISTS image TEXT");
-//       await dbPool.query("ALTER TABLE courses ADD COLUMN IF NOT EXISTS videos JSONB DEFAULT '[]'::jsonb");
-//       await dbPool.query("ALTER TABLE courses ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP");
-//     } catch (e) {
-//       console.log("[Neon Database] Columns for courses table might already exist or auto-created.");
-//     }
-
-//     // Seed courses if empty
-//     const checkRes = await dbPool.query("SELECT COUNT(*) FROM courses");
-//     const count = parseInt(checkRes.rows[0].count);
-//     if (count === 0) {
-//       console.log("[Neon Database] Seeding initial courses...");
-//       for (const course of initialCourses) {
-//         await dbPool.query(
-//           "INSERT INTO courses (id, title, overview, description, image, videos) VALUES ($1, $2, $3, $4, $5, $6)",
-//           [course.id, course.title, course.overview, course.description, course.image, JSON.stringify(course.videos)]
-//         );
-//       }
-//       console.log("[Neon Database] Successfully seeded initial courses.");
-//     }
-
-//     // Sync existing local users from users.json to the database on startup
-//     if (fs.existsSync(USERS_FILE_PATH)) {
-//       try {
-//         const localUsers = JSON.parse(fs.readFileSync(USERS_FILE_PATH, "utf8"));
-//         console.log(`[Neon Database] Auto-syncing ${localUsers.length} existing users from local store to database...`);
-//         for (const user of localUsers) {
-//           const emailLower = user.email.toLowerCase().trim();
-//           const isAdmin = emailLower === "intraxmedia@gmail.com" || emailLower === "intraxmedia.team@gmail.com";
-//           const finalRole = user.role || (isAdmin ? "admin" : "user");
-//           const fName = user.first_name || "";
-//           const lName = user.last_name || "";
-          
-//           await dbPool.query(
-//             `INSERT INTO users (id, name, email, role, first_name, last_name)
-//              VALUES ($1, $2, $3, $4, $5, $6)
-//              ON CONFLICT (email) 
-//              DO UPDATE SET 
-//                id = EXCLUDED.id,
-//                name = CASE 
-//                  WHEN users.name IS NULL OR users.name = 'User' OR users.name = '' OR users.name LIKE '%@%' THEN EXCLUDED.name
-//                  ELSE users.name 
-//                END,
-//                role = EXCLUDED.role,
-//                first_name = CASE
-//                  WHEN users.first_name IS NULL OR users.first_name = '' THEN EXCLUDED.first_name
-//                  ELSE users.first_name
-//                END,
-//                last_name = CASE
-//                  WHEN users.last_name IS NULL OR users.last_name = '' THEN EXCLUDED.last_name
-//                  ELSE users.last_name
-//                END`,
-//             [user.id, user.name, emailLower, finalRole, fName, lName]
-//           );
-//         }
-//         console.log("[Neon Database] Auto-syncing of existing users complete.");
-//       } catch (syncErr) {
-//         console.error("[Neon Database] Startup local users sync failed:", syncErr);
-//       }
-//     }
-//   } catch (err) {
-//     console.error("[Neon Database] Bootstrapping failed:", err);
-//   }
-// }
-
-// // Bootstrap Neon DB on startup
-// bootstrapDatabase();
-
-// // Seed initial files if they do not exist (local fallback)
-// if (!fs.existsSync(COURSES_FILE_PATH)) {
-//   fs.writeFileSync(COURSES_FILE_PATH, JSON.stringify(initialCourses, null, 2), "utf8");
-// }
-// if (!fs.existsSync(USERS_FILE_PATH)) {
-//   fs.writeFileSync(USERS_FILE_PATH, JSON.stringify([], null, 2), "utf8");
-// }
-
-// // Helpers
-// function getCoursesData() {
-//   try {
-//     return JSON.parse(fs.readFileSync(COURSES_FILE_PATH, "utf8"));
-//   } catch (e) {
-//     return initialCourses;
-//   }
-// }
-
-// function saveCoursesData(courses: any) {
-//   fs.writeFileSync(COURSES_FILE_PATH, JSON.stringify(courses, null, 2), "utf8");
-// }
-
-// function getUsersData() {
-//   try {
-//     return JSON.parse(fs.readFileSync(USERS_FILE_PATH, "utf8"));
-//   } catch (e) {
-//     return [];
-//   }
-// }
-
-// function saveUsersData(users: any) {
-//   fs.writeFileSync(USERS_FILE_PATH, JSON.stringify(users, null, 2), "utf8");
-// }
-
-// // Auth APIs
-// app.post("/api/auth/signup", async (req, res) => {
-//   const { name, email, password, firstName, lastName } = req.body;
-  
-//   if (!email || !password) {
-//     return res.status(400).json({ error: "Email and password are required" });
-//   }
-
-//   const emailLower = email.toLowerCase().trim();
-
-//   if (emailLower === "intraxmedia@gmail.com") {
-//     return res.status(400).json({ error: "Email already registered" });
-//   }
-
-//   const fName = firstName || "";
-//   const lName = lastName || "";
-//   const fullName = name || `${fName} ${lName}`.trim() || emailLower.split('@')[0];
-
-//   const id = "user-" + Math.random().toString(36).substr(2, 9);
-//   const newUser = {
-//     id,
-//     name: fullName,
-//     email: emailLower,
-//     password,
-//     role: "user",
-//     first_name: fName,
-//     last_name: lName
-//   };
-
-//   if (dbPool) {
-//     try {
-//       const check = await dbPool.query("SELECT * FROM users WHERE email = $1", [emailLower]);
-//       if (check.rows.length > 0) {
-//         return res.status(400).json({ error: "Email already registered" });
-//       }
-
-//       await dbPool.query(
-//         "INSERT INTO users (id, name, email, password, role, first_name, last_name) VALUES ($1, $2, $3, $4, $5, $6, $7)",
-//         [id, fullName, emailLower, password, "user", fName, lName]
-//       );
-
-//       return res.status(200).json({
-//         message: "Registration successful!",
-//         user: { id, name: fullName, email: emailLower, role: "user", first_name: fName, last_name: lName }
-//       });
-//     } catch (err) {
-//       console.error("[Neon Database] Signup Error:", err);
-//     }
-//   }
-
-//   const users = getUsersData();
-//   if (users.some((u: any) => u.email === emailLower)) {
-//     return res.status(400).json({ error: "Email already registered" });
-//   }
-
-//   users.push(newUser);
-//   saveUsersData(users);
-
-//   res.status(200).json({
-//     message: "Registration successful!",
-//     user: {
-//       id: newUser.id,
-//       name: newUser.name,
-//       email: newUser.email,
-//       role: newUser.role,
-//       first_name: newUser.first_name,
-//       last_name: newUser.last_name
-//     }
-//   });
-// });
-
-// app.post("/api/auth/login", async (req, res) => {
-//   const { email, password } = req.body;
-//   if (!email || !password) {
-//     return res.status(400).json({ error: "Email and password are required" });
-//   }
-
-//   const emailLower = email.toLowerCase().trim();
-
-//   // Admin credentials verification as specified in guidelines
-//   const isAdminCredentials = 
-//     (emailLower === "intraxmedia@gmail.com" && 
-//       (password === "intraxmedia@intraxmedia123456" || 
-//        password === "@intraxmedia123456" || 
-//        password === "intramedia@intramedia123456")) ||
-//     (emailLower === "intraxmedia.team@gmail.com" && 
-//       (password === "@intraxmediateam12345" || 
-//        password === "@intraxmedia.team12345" ||
-//        password === "intraxmedia.team12345" ||
-//        password === "@intraxmediateam123456" ||
-//        password === "@intraxmedia.team123456"));
-
-//   if (isAdminCredentials) {
-//     const adminUser = {
-//       id: "admin-id-" + (emailLower === "intraxmedia.team@gmail.com" ? "team" : "main"),
-//       name: emailLower === "intraxmedia.team@gmail.com" ? "Intrax Media Team Admin" : "Intrax Media Admin",
-//       email: emailLower,
-//       role: "admin"
-//     };
-
-//     if (dbPool) {
-//       try {
-//         await dbPool.query(
-//           `INSERT INTO users (id, name, email, password, role) 
-//            VALUES ($1, $2, $3, $4, $5) 
-//            ON CONFLICT (email) DO UPDATE SET role = 'admin' 
-//            RETURNING *`,
-//           [adminUser.id, adminUser.name, adminUser.email, password, "admin"]
-//         );
-//       } catch (err) {
-//         console.error("[Neon Database] Admin Login Write Error:", err);
-//       }
-//     }
-
-//     return res.json({
-//       message: "Admin login successful",
-//       user: adminUser
-//     });
-//   }
-
-//   if (dbPool) {
-//     try {
-//       const check = await dbPool.query("SELECT * FROM users WHERE email = $1 AND password = $2", [emailLower, password]);
-//       if (check.rows.length > 0) {
-//         const found = check.rows[0];
-//         return res.json({
-//           message: "Login successful",
-//           user: {
-//             id: found.id,
-//             name: found.name,
-//             email: found.email,
-//             role: found.role || "user"
-//           }
-//         });
-//       } else {
-//         return res.status(401).json({ error: "Invalid email or password" });
-//       }
-//     } catch (err) {
-//       console.error("[Neon Database] Login Error:", err);
-//     }
-//   }
-
-//   // Regular user verification fallback
-//   const users = getUsersData();
-//   const foundUser = users.find((u: any) => u.email === emailLower && u.password === password);
-
-//   if (!foundUser) {
-//     return res.status(401).json({ error: "Invalid email or password" });
-//   }
-
-//   res.json({
-//     message: "Login successful",
-//     user: {
-//       id: foundUser.id,
-//       name: foundUser.name,
-//       email: foundUser.email,
-//       role: "user"
-//     }
-//   });
-// });
-
-// // Clerk Auth sync endpoint
-// app.post("/api/auth/sync-clerk", async (req, res) => {
-//   const { id, name, email, firstName, lastName } = req.body;
-//   if (!email) {
-//     return res.status(400).json({ error: "Email is required to sync" });
-//   }
-
-//   const emailLower = email.toLowerCase().trim();
-//   const isAdmin = emailLower === "intraxmedia@gmail.com" || emailLower === "intraxmedia.team@gmail.com" || emailLower === "intraxmediateam@gmail.com";
-//   const finalRole = isAdmin ? "admin" : "user";
-
-//   const fName = firstName || "";
-//   const lName = lastName || "";
-//   const fullName = name || `${fName} ${lName}`.trim() || emailLower.split('@')[0];
-
-//   let userObjFinal = {
-//     id: id || "clerk-" + Math.random().toString(36).substr(2, 9),
-//     name: fullName,
-//     email: emailLower,
-//     role: finalRole,
-//     first_name: fName,
-//     last_name: lName
-//   };
-
-//   if (dbPool) {
-//     try {
-//       // 1. Check if user already exists by email
-//       const checkEmail = await dbPool.query("SELECT * FROM users WHERE email = $1", [emailLower]);
-//       let qRes;
-      
-//       if (checkEmail.rows.length > 0) {
-//         // Update user details by email, preserving admin role
-//         console.log(`[Neon Database] Sync: User exists by email ${emailLower}. Updating...`);
-//         qRes = await dbPool.query(
-//           `UPDATE users SET 
-//              id = $1, 
-//              name = CASE 
-//                WHEN name IS NULL OR name = 'User' OR name = '' OR name LIKE '%@%' THEN $2 
-//                ELSE name 
-//              END,
-//              role = CASE WHEN role = 'admin' THEN 'admin' ELSE $3 END,
-//              first_name = CASE 
-//                WHEN first_name IS NULL OR first_name = '' THEN $4 
-//                ELSE first_name 
-//              END,
-//              last_name = CASE 
-//                WHEN last_name IS NULL OR last_name = '' THEN $5 
-//                ELSE last_name 
-//              END
-//            WHERE email = $6 RETURNING *`,
-//           [userObjFinal.id, userObjFinal.name, userObjFinal.role, userObjFinal.first_name, userObjFinal.last_name, emailLower]
-//         );
-//       } else {
-//         // 2. Check if user already exists by id
-//         const checkId = await dbPool.query("SELECT * FROM users WHERE id = $1", [userObjFinal.id]);
-//         if (checkId.rows.length > 0) {
-//           // Update details by id, preserving admin role
-//           console.log(`[Neon Database] Sync: User exists by id ${userObjFinal.id}. Updating email and details...`);
-//           qRes = await dbPool.query(
-//             `UPDATE users SET 
-//                name = CASE 
-//                  WHEN name IS NULL OR name = 'User' OR name = '' OR name LIKE '%@%' THEN $1 
-//                  ELSE name 
-//                END,
-//                email = $2,
-//                role = CASE WHEN role = 'admin' THEN 'admin' ELSE $3 END,
-//                first_name = CASE 
-//                  WHEN first_name IS NULL OR first_name = '' THEN $4 
-//                  ELSE first_name 
-//                END,
-//                last_name = CASE 
-//                  WHEN last_name IS NULL OR last_name = '' THEN $5 
-//                  ELSE last_name 
-//                END
-//              WHERE id = $6 RETURNING *`,
-//             [userObjFinal.name, emailLower, userObjFinal.role, userObjFinal.first_name, userObjFinal.last_name, userObjFinal.id]
-//           );
-//         } else {
-//           // 3. Completely new user! Just insert
-//           console.log(`[Neon Database] Sync: Registering totally new user ${emailLower} (${userObjFinal.id}).`);
-//           qRes = await dbPool.query(
-//             `INSERT INTO users (id, name, email, role, first_name, last_name)
-//              VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-//             [userObjFinal.id, userObjFinal.name, emailLower, userObjFinal.role, userObjFinal.first_name, userObjFinal.last_name]
-//           );
-//         }
-//       }
-
-//       if (qRes && qRes.rows.length > 0) {
-//         userObjFinal.name = qRes.rows[0].name;
-//         userObjFinal.id = qRes.rows[0].id;
-//         userObjFinal.role = qRes.rows[0].role;
-//         userObjFinal.first_name = qRes.rows[0].first_name || fName;
-//         userObjFinal.last_name = qRes.rows[0].last_name || lName;
-//         console.log(`[Neon Database] Sync complete for user: ${emailLower} with role: ${userObjFinal.role}`);
-//       }
-//     } catch (err: any) {
-//       console.error("[Neon Database] Instant Clerk sync-clerk single-roundtrip Error:", err);
-//       return res.status(500).json({ error: "Sync to database failed", details: err.message || String(err) });
-//     }
-//   }
-
-//   const users = getUsersData();
-//   const existingIndex = users.findIndex((u: any) => u.email === emailLower);
-//   if (existingIndex !== -1) {
-//     const existing = users[existingIndex];
-//     const isIncomingFallback = !fullName || fullName === "User" || fullName.toLowerCase() === emailLower.split('@')[0].toLowerCase();
-//     const hasExistingRealName = existing.name && existing.name !== "User" && !existing.name.includes('@');
-    
-//     const finalName = (hasExistingRealName && isIncomingFallback) ? existing.name : fullName;
-//     const finalFirstName = existing.first_name || fName;
-//     const finalLastName = existing.last_name || lName;
-
-//     users[existingIndex] = { 
-//       ...existing, 
-//       id: userObjFinal.id,
-//       name: finalName, 
-//       role: finalRole,
-//       first_name: finalFirstName,
-//       last_name: finalLastName
-//     };
-//     userObjFinal.name = finalName;
-//     userObjFinal.first_name = finalFirstName;
-//     userObjFinal.last_name = finalLastName;
-//   } else {
-//     users.push(userObjFinal);
-//   }
-//   saveUsersData(users);
-
-//   res.json({
-//     message: "Clerk sync successful",
-//     user: userObjFinal
-//   });
-// });
-
-// // Helper to verify if the requester has admin role in Neon DB users table
-// async function verifyAdminRole(req: express.Request): Promise<boolean> {
-//   const userId = req.headers['x-user-id'] as string;
-//   if (!userId) {
-//     console.warn("[Admin Verification] Denied: Missing x-user-id header.");
-//     return false;
-//   }
-  
-//   if (dbPool) {
-//     try {
-//       const qRes = await dbPool.query("SELECT role FROM users WHERE id = $1", [userId]);
-//       if (qRes.rows.length > 0) {
-//         const userRole = qRes.rows[0].role;
-//         console.log(`[Admin Verification] User ${userId} has role '${userRole}' in Neon DB.`);
-//         return userRole === 'admin';
-//       } else {
-//         console.warn(`[Admin Verification] Denied: User ${userId} not found in Neon DB.`);
-//         return false;
-//       }
-//     } catch (err) {
-//       console.error("[Admin Verification] Database error querying user role:", err);
-//       return false;
-//     }
-//   } else {
-//     // Local fallback: Check x-user-role header as secondary fallback for pure local storage testing
-//     const userRoleHeader = req.headers['x-user-role'] as string;
-//     console.warn("[Admin Verification] dbPool inactive. Falling back to frontend role header check:", userRoleHeader);
-//     return userRoleHeader === 'admin';
-//   }
-// }
-
-// // Courses Management APIs
-// app.get("/api/courses", async (req, res) => {
-//   if (dbPool) {
-//     try {
-//       const dbRes = await dbPool.query("SELECT * FROM courses ORDER BY created_at ASC");
-//       const mapped = dbRes.rows.map((row: any) => ({
-//         id: row.id,
-//         title: row.title,
-//         overview: row.overview,
-//         description: row.description || "",
-//         image: row.image || "",
-//         videos: typeof row.videos === 'string' ? JSON.parse(row.videos) : row.videos
-//       }));
-//       return res.json(mapped);
-//     } catch (err) {
-//       console.error("[Neon Database] Courses Fetch Error:", err);
-//     }
-//   }
-//   const courses = getCoursesData();
-//   res.json(courses);
-// });
-
-// app.post("/api/courses", async (req, res) => {
-//   const isAdmin = await verifyAdminRole(req);
-//   if (!isAdmin) {
-//     return res.status(403).json({ error: "Access denied. Only administrators are allowed to create courses." });
-//   }
-
-//   const { title, overview, description, image, videos } = req.body;
-//   if (!title || !overview) {
-//     return res.status(400).json({ error: "Title and Overview are standard and required." });
-//   }
-
-//   const id = "course-" + Math.random().toString(36).substr(2, 9);
-//   const newCourse = {
-//     id,
-//     title,
-//     overview,
-//     description: description || "",
-//     image: image || "https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&q=80&w=800",
-//     videos: videos || []
-//   };
-
-//   // 1. Save to local fallback cache
-//   const courses = getCoursesData();
-//   courses.push(newCourse);
-//   saveCoursesData(courses);
-
-//   // 2. Save to Neon Database if active
-//   if (dbPool) {
-//     try {
-//       await dbPool.query(
-//         "INSERT INTO courses (id, title, overview, description, image, videos) VALUES ($1, $2, $3, $4, $5, $6)",
-//         [id, title, overview, description || "", image || "", JSON.stringify(videos || [])]
-//       );
-//     } catch (err: any) {
-//       console.error("[Neon Database] Courses Add Error:", err);
-//       return res.status(500).json({ error: "Database execution failed to create course", details: err.message || String(err) });
-//     }
-//   }
-
-//   res.status(201).json(newCourse);
-// });
-
-// // Add video/lecture to a specific course
-// app.post("/api/courses/:id/add-video", async (req, res) => {
-//   const isAdmin = await verifyAdminRole(req);
-//   if (!isAdmin) {
-//     return res.status(403).json({ error: "Access denied. Only administrators are allowed to add lectures." });
-//   }
-
-//   const { id } = req.params;
-//   const { title, videoLink, description } = req.body;
-
-//   if (!title || !videoLink) {
-//     return res.status(400).json({ error: "Video Title and Loom Link are required." });
-//   }
-
-//   let finalVideos: any[] = [];
-//   let updatedCourse;
-
-//   // 1. Update local cache first to ensure syncing
-//   const courses = getCoursesData();
-//   const index = courses.findIndex((c: any) => c.id === id);
-//   if (index === -1) {
-//     return res.status(404).json({ error: "Course not found" });
-//   }
-
-//   courses[index].videos = courses[index].videos || [];
-//   courses[index].videos.push({ title, videoLink, description: description || "" });
-//   saveCoursesData(courses);
-//   finalVideos = courses[index].videos;
-//   updatedCourse = courses[index];
-
-//   // 2. Update Neon Database if active
-//   if (dbPool) {
-//     try {
-//       const check = await dbPool.query("SELECT * FROM courses WHERE id = $1", [id]);
-//       if (check.rows.length === 0) {
-//         return res.status(404).json({ error: "Course not found in Database" });
-//       }
-//       const existing = check.rows[0];
-//       const videos = typeof existing.videos === 'string' ? JSON.parse(existing.videos) : (existing.videos || []);
-      
-//       videos.push({ title, videoLink, description: description || "" });
-
-//       const updateRes = await dbPool.query(
-//         "UPDATE courses SET videos = $1 WHERE id = $2 RETURNING *",
-//         [JSON.stringify(videos), id]
-//       );
-
-//       const row = updateRes.rows[0];
-//       updatedCourse = {
-//         id: row.id,
-//         title: row.title,
-//         overview: row.overview,
-//         description: row.description || "",
-//         image: row.image || "",
-//         videos: typeof row.videos === 'string' ? JSON.parse(row.videos) : row.videos
-//       };
-//     } catch (err: any) {
-//       console.error("[Neon Database] Courses Video Add Error:", err);
-//       return res.status(500).json({ error: "Database execution failed to append video", details: err.message || String(err) });
-//     }
-//   }
-
-//   res.json(updatedCourse);
-// });
-
-// app.put("/api/courses/:id", async (req, res) => {
-//   const isAdmin = await verifyAdminRole(req);
-//   if (!isAdmin) {
-//     return res.status(403).json({ error: "Access denied. Only administrators are allowed to edit courses." });
-//   }
-
-//   const { id } = req.params;
-//   const { title, overview, description, image, videos } = req.body;
-
-//   let updatedCourseResult;
-
-//   // 1. Update local cache
-//   const courses = getCoursesData();
-//   const index = courses.findIndex((c: any) => c.id === id);
-
-//   if (index === -1) {
-//     return res.status(404).json({ error: "Course not found" });
-//   }
-
-//   courses[index] = {
-//     ...courses[index],
-//     title: title || courses[index].title,
-//     overview: overview || courses[index].overview,
-//     description: description !== undefined ? description : courses[index].description,
-//     image: image || courses[index].image,
-//     videos: videos || courses[index].videos
-//   };
-
-//   saveCoursesData(courses);
-//   updatedCourseResult = courses[index];
-
-//   // 2. Update Neon Database if active
-//   if (dbPool) {
-//     try {
-//       const check = await dbPool.query("SELECT * FROM courses WHERE id = $1", [id]);
-//       if (check.rows.length === 0) {
-//         return res.status(404).json({ error: "Course not found in Database" });
-//       }
-//       const existing = check.rows[0];
-//       const updatedTitle = title || existing.title;
-//       const updatedOverview = overview || existing.overview;
-//       const updatedDescription = description !== undefined ? description : (existing.description || "");
-//       const updatedImage = image || existing.image;
-//       const updatedVideos = videos || (typeof existing.videos === 'string' ? JSON.parse(existing.videos) : existing.videos);
-
-//       await dbPool.query(
-//         "UPDATE courses SET title = $1, overview = $2, description = $3, image = $4, videos = $5 WHERE id = $6",
-//         [updatedTitle, updatedOverview, updatedDescription, updatedImage, JSON.stringify(updatedVideos), id]
-//       );
-
-//       updatedCourseResult = {
-//         id,
-//         title: updatedTitle,
-//         overview: updatedOverview,
-//         description: updatedDescription,
-//         image: updatedImage,
-//         videos: updatedVideos
-//       };
-//     } catch (err: any) {
-//       console.error("[Neon Database] Courses Edit Error:", err);
-//       return res.status(500).json({ error: "Database execution failed to update course", details: err.message || String(err) });
-//     }
-//   }
-
-//   res.json(updatedCourseResult);
-// });
-
-// app.delete("/api/courses/:id", async (req, res) => {
-//   const isAdmin = await verifyAdminRole(req);
-//   if (!isAdmin) {
-//     return res.status(403).json({ error: "Access denied. Only administrators are allowed to delete courses." });
-//   }
-
-//   const { id } = req.params;
-
-//   // 1. Delete from local cache
-//   const courses = getCoursesData();
-//   const filtered = courses.filter((c: any) => c.id !== id);
-
-//   if (courses.length === filtered.length) {
-//     return res.status(404).json({ error: "Course not found" });
-//   }
-
-//   saveCoursesData(filtered);
-
-//   // 2. Delete from Neon Database if active
-//   if (dbPool) {
-//     try {
-//       const resDb = await dbPool.query("DELETE FROM courses WHERE id = $1", [id]);
-//       if (resDb.rowCount === 0) {
-//         return res.status(404).json({ error: "Course not found in Database" });
-//       }
-//     } catch (err: any) {
-//       console.error("[Neon Database] Courses Delete Error:", err);
-//       return res.status(500).json({ error: "Database execution failed to delete course", details: err.message || String(err) });
-//     }
-//   }
-
-//   res.json({ message: "Course deleted completely." });
-// });
-
-// async function startServer() {
-//   if (process.env.NODE_ENV !== "production") {
-//     const vite = await createViteServer({
-//       server: { middlewareMode: true },
-//       appType: "spa",
-//     });
-//     app.use(vite.middlewares);
-//   } else {
-//     const distPath = path.join(process.cwd(), 'dist');
-//     app.use(express.static(distPath));
-//     app.get('*', (req, res) => {
-//       res.sendFile(path.join(distPath, 'index.html'));
-//     });
-//   }
-
-//   app.listen(PORT, "0.0.0.0", () => {
-//     console.log(`Server running on http://localhost:${PORT}`);
-//   });
-// }
-
-// startServer();
+import express, { type Request, type Response, type NextFunction } from 'express';
+import { createServer as createViteServer } from 'vite';
+import dotenv from 'dotenv';
+import crypto from 'node:crypto';
+import path from 'node:path';
+import fs from 'node:fs';
+import ExcelJS from 'exceljs';
+import { asc, desc, eq, count } from 'drizzle-orm';
+import { db, ensureTablesExist } from './db';
+import {
+  adminUsers,
+  caseStudies,
+  portfolios,
+  testimonials,
+  contactMessages,
+  type CaseStudyMetric,
+  type PortfolioStat,
+} from './db/schema';
+import { seedDatabaseIfEmpty } from './db/seed';
+
+dotenv.config();
+
+const app = express();
+const PORT = Number(process.env.PORT || 3000);
+const EXCEL_FILE_PATH = path.join(process.cwd(), 'contact_messages.xlsx');
+const TOKEN_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+const TOKEN_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
+
+app.use(express.json({ limit: '15mb' }));
+app.use(express.urlencoded({ limit: '15mb', extended: true }));
+
+// ---------------- Security & Validation Helpers ----------------
+
+function hashPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `${salt}:${derived}`;
+}
+
+function verifyPassword(password: string, storedHash: string): boolean {
+  const parts = storedHash.split(':');
+  if (parts.length !== 2) return false;
+  const [salt, keyHex] = parts;
+  const derived = crypto.scryptSync(password, salt, 64);
+  const stored = Buffer.from(keyHex, 'hex');
+  if (derived.length !== stored.length) return false;
+  return crypto.timingSafeEqual(derived, stored);
+}
+
+function safeEqualStrings(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+interface TokenPayload {
+  sub: string;
+  email: string;
+  name: string;
+  exp: number;
+}
+
+function signAdminToken(payload: Omit<TokenPayload, 'exp'>): string {
+  const fullPayload: TokenPayload = {
+    ...payload,
+    exp: Date.now() + TOKEN_TTL_MS,
+  };
+  const encoded = Buffer.from(JSON.stringify(fullPayload)).toString('base64url');
+  const sig = crypto.createHmac('sha256', TOKEN_SECRET).update(encoded).digest('base64url');
+  return `${encoded}.${sig}`;
+}
+
+function verifyAdminToken(token: string): TokenPayload | null {
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [encoded, sig] = parts;
+  const expectedSig = crypto.createHmac('sha256', TOKEN_SECRET).update(encoded).digest('base64url');
+  if (!safeEqualStrings(sig, expectedSig)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as TokenPayload;
+    if (!parsed.exp || Date.now() > parsed.exp) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+type AuthedRequest = express.Request & {
+  admin?: TokenPayload;
+};
+
+function requireAdmin(req: AuthedRequest, res: Response, next: NextFunction) {
+  const authHeader = typeof req.headers.authorization === 'string' ? req.headers.authorization : '';
+  if (!authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
+  const token = authHeader.slice(7).trim();
+  const decoded = verifyAdminToken(token);
+  if (!decoded) {
+    return res.status(401).json({ error: 'Invalid or expired session' });
+  }
+  req.admin = decoded;
+  return next();
+}
+
+function isSafeImageSource(value: unknown, allowEmpty = false): value is string {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (!trimmed) return allowEmpty;
+  if (trimmed.startsWith('/images/') && !trimmed.includes('..')) return true;
+  if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(trimmed)) {
+    return trimmed.length <= 6_000_000;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+function isSafeHttpUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+function toSlug(name: string): string {
+  return name
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-');
+}
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'IS';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+const AVATAR_GRADIENTS = [
+  'from-[#102B58] to-[#086CE8]',
+  'from-[#086CE8] to-[#0B8FF3]',
+  'from-[#102B58] to-[#0B8FF3]',
+  'from-[#0D1524] to-[#086CE8]',
+];
+
+// ---------------- Excel Persistence Helpers ----------------
+
+async function appendContactRowToExcel(row: {
+  id: number;
+  fullName: string;
+  email: string;
+  phone: string;
+  subject: string;
+  message: string;
+  syncedToSheet: boolean;
+  createdAt: Date;
+}): Promise<void> {
+  const workbook = new ExcelJS.Workbook();
+  let worksheet: ExcelJS.Worksheet | undefined;
+
+  if (fs.existsSync(EXCEL_FILE_PATH)) {
+    await workbook.xlsx.readFile(EXCEL_FILE_PATH);
+    worksheet = workbook.getWorksheet('Contact Messages') || workbook.worksheets[0];
+  }
+
+  if (!worksheet) {
+    worksheet = workbook.addWorksheet('Contact Messages');
+    worksheet.columns = [
+      { header: 'ID', key: 'id', width: 10 },
+      { header: 'Full Name', key: 'fullName', width: 25 },
+      { header: 'Email', key: 'email', width: 32 },
+      { header: 'Phone', key: 'phone', width: 22 },
+      { header: 'Subject', key: 'subject', width: 30 },
+      { header: 'Message', key: 'message', width: 55 },
+      { header: 'Google Sheet Synced', key: 'syncedToSheet', width: 20 },
+      { header: 'Submitted At', key: 'createdAt', width: 26 },
+    ];
+    worksheet.getRow(1).font = { bold: true };
+  }
+
+  worksheet.addRow({
+    id: row.id,
+    fullName: row.fullName,
+    email: row.email,
+    phone: row.phone,
+    subject: row.subject,
+    message: row.message,
+    syncedToSheet: row.syncedToSheet ? 'Yes' : 'No',
+    createdAt: row.createdAt.toISOString(),
+  });
+
+  await workbook.xlsx.writeFile(EXCEL_FILE_PATH);
+}
+
+async function buildContactMessagesWorkbook(
+  rows: (typeof contactMessages.$inferSelect)[]
+): Promise<Buffer> {
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'Intrax Solutions';
+  workbook.created = new Date();
+
+  const worksheet = workbook.addWorksheet('Contact Messages');
+  worksheet.columns = [
+    { header: 'ID', key: 'id', width: 10 },
+    { header: 'Full Name', key: 'fullName', width: 25 },
+    { header: 'Email', key: 'email', width: 32 },
+    { header: 'Phone', key: 'phone', width: 22 },
+    { header: 'Subject', key: 'subject', width: 30 },
+    { header: 'Message', key: 'message', width: 55 },
+    { header: 'Google Sheet Synced', key: 'syncedToSheet', width: 20 },
+    { header: 'Submitted At', key: 'createdAt', width: 26 },
+  ];
+
+  const headerRow = worksheet.getRow(1);
+  headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+  headerRow.fill = {
+    type: 'pattern',
+    pattern: 'solid',
+    fgColor: { argb: 'FF102B58' },
+  };
+
+  for (const r of rows) {
+    worksheet.addRow({
+      id: r.id,
+      fullName: r.fullName,
+      email: r.email,
+      phone: r.phone,
+      subject: r.subject,
+      message: r.message,
+      syncedToSheet: r.syncedToSheet ? 'Yes' : 'No',
+      createdAt: new Date(r.createdAt).toISOString(),
+    });
+  }
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  return Buffer.from(buffer);
+}
+
+// ---------------- Public APIs ----------------
+
+app.get('/api/health', async (_req, res) => {
+  try {
+    if (!db) {
+      return res.status(503).json({ status: 'error', dbConfigured: false });
+    }
+    const [{ value: cs }] = await db.select({ value: count() }).from(caseStudies);
+    return res.json({ status: 'ok', dbConfigured: true, caseStudiesCount: cs });
+  } catch (err) {
+    console.error('[Health Check Error]', err);
+    return res.status(500).json({ status: 'error' });
+  }
+});
+
+app.get('/api/case-studies', async (_req, res) => {
+  if (!db) return res.status(503).json({ error: 'Database unavailable' });
+  try {
+    const rows = await db.select().from(caseStudies).orderBy(asc(caseStudies.id));
+    return res.json(rows);
+  } catch (err) {
+    console.error('[GET /api/case-studies Error]', err);
+    return res.status(500).json({ error: 'Failed to load case studies' });
+  }
+});
+
+app.get('/api/portfolios', async (_req, res) => {
+  if (!db) return res.status(503).json({ error: 'Database unavailable' });
+  try {
+    const rows = await db.select().from(portfolios).orderBy(asc(portfolios.id));
+    return res.json(rows);
+  } catch (err) {
+    console.error('[GET /api/portfolios Error]', err);
+    return res.status(500).json({ error: 'Failed to load portfolios' });
+  }
+});
+
+app.get('/api/testimonials', async (_req, res) => {
+  if (!db) return res.status(503).json({ error: 'Database unavailable' });
+  try {
+    const rows = await db.select().from(testimonials).orderBy(asc(testimonials.id));
+    return res.json(rows);
+  } catch (err) {
+    console.error('[GET /api/testimonials Error]', err);
+    return res.status(500).json({ error: 'Failed to load testimonials' });
+  }
+});
+
+app.post('/api/contact', async (req, res) => {
+  if (!db) return res.status(503).json({ error: 'Database unavailable' });
+
+  const fullName = String(req.body?.fullName || '').trim();
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const phone = String(req.body?.phone || '').trim();
+  const subject = String(req.body?.subject || '').trim();
+  const message = String(req.body?.message || '').trim();
+
+  if (fullName.length < 2 || fullName.length > 120) {
+    return res.status(400).json({ error: 'Please provide a valid full name.' });
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ error: 'Please provide a valid email address.' });
+  }
+  if (phone.length < 7 || phone.length > 40) {
+    return res.status(400).json({ error: 'Please provide a valid phone number.' });
+  }
+  if (subject.length < 2 || subject.length > 200) {
+    return res.status(400).json({ error: 'Please provide a message subject.' });
+  }
+  if (message.length < 5 || message.length > 5000) {
+    return res.status(400).json({ error: 'Please enter a valid project message.' });
+  }
+
+  try {
+    let syncedToSheet = false;
+    const sheetWebhookUrl = (process.env.GOOGLE_SHEETS_WEBHOOK_URL || '').trim();
+
+    const [inserted] = await db
+      .insert(contactMessages)
+      .values({
+        fullName,
+        email,
+        phone,
+        subject,
+        message,
+        syncedToSheet: false,
+      })
+      .returning();
+
+    if (sheetWebhookUrl && isSafeHttpUrl(sheetWebhookUrl)) {
+      try {
+        const sheetRes = await fetch(sheetWebhookUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: inserted.id,
+            fullName,
+            email,
+            phone,
+            subject,
+            message,
+            createdAt: inserted.createdAt.toISOString(),
+          }),
+          signal: AbortSignal.timeout(5000),
+        });
+        if (sheetRes.ok) {
+          syncedToSheet = true;
+          await db
+            .update(contactMessages)
+            .set({ syncedToSheet: true })
+            .where(eq(contactMessages.id, inserted.id));
+        }
+      } catch (sheetErr) {
+        console.warn('[Google Sheets Webhook Warning]', sheetErr);
+      }
+    }
+
+    try {
+      await appendContactRowToExcel({
+        id: inserted.id,
+        fullName: inserted.fullName,
+        email: inserted.email,
+        phone: inserted.phone,
+        subject: inserted.subject,
+        message: inserted.message,
+        syncedToSheet,
+        createdAt: new Date(inserted.createdAt),
+      });
+    } catch (excelErr) {
+      console.warn('[Excel Append Warning]', excelErr);
+    }
+
+    return res.status(201).json({
+      message: 'Message submitted successfully.',
+      id: inserted.id,
+      syncedToSheet,
+    });
+  } catch (err) {
+    console.error('[POST /api/contact Error]', err);
+    return res.status(500).json({ error: 'Failed to save your message. Please try again.' });
+  }
+});
+
+// ---------------- Admin Authentication APIs ----------------
+
+app.get('/api/admin/status', async (_req, res) => {
+  if (!db) return res.status(503).json({ error: 'Database unavailable' });
+  try {
+    const envPasscodeSet = Boolean((process.env.ADMIN_PASSCODE || '').trim());
+    const [{ value: adminCount }] = await db.select({ value: count() }).from(adminUsers);
+    return res.json({
+      needsClaim: adminCount === 0 && !envPasscodeSet,
+      envConfigured: envPasscodeSet,
+    });
+  } catch (err) {
+    console.error('[GET /api/admin/status Error]', err);
+    return res.status(500).json({ error: 'Failed to inspect admin status' });
+  }
+});
+
+app.post('/api/admin/claim', async (req, res) => {
+  if (!db) return res.status(503).json({ error: 'Database unavailable' });
+  try {
+    const envPasscodeSet = Boolean((process.env.ADMIN_PASSCODE || '').trim());
+    const [{ value: adminCount }] = await db.select({ value: count() }).from(adminUsers);
+
+    if (adminCount > 0 || envPasscodeSet) {
+      return res.status(403).json({ error: 'Admin access is already configured. Please sign in.' });
+    }
+
+    const name = String(req.body?.name || 'Admin').trim();
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const password = String(req.body?.password || '');
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ error: 'Enter a valid admin email address.' });
+    }
+    if (password.length < 8) {
+      return res.status(400).json({ error: 'Password must be at least 8 characters long.' });
+    }
+
+    const passwordHash = hashPassword(password);
+    const [created] = await db
+      .insert(adminUsers)
+      .values({ name: name || 'Intrax Admin', email, passwordHash })
+      .returning();
+
+    const token = signAdminToken({
+      sub: String(created.id),
+      email: created.email,
+      name: created.name,
+    });
+
+    return res.status(201).json({
+      token,
+      admin: { id: created.id, name: created.name, email: created.email },
+    });
+  } catch (err) {
+    console.error('[POST /api/admin/claim Error]', err);
+    return res.status(500).json({ error: 'Failed to set up admin account' });
+  }
+});
+
+app.post('/api/admin/login', async (req, res) => {
+  if (!db) return res.status(503).json({ error: 'Database unavailable' });
+
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const password = String(req.body?.password || '');
+
+  if (!email || !password) {
+    return res.status(400).json({ error: 'Email and password are required.' });
+  }
+
+  try {
+    const envPasscode = (process.env.ADMIN_PASSCODE || '').trim();
+    const envEmail = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+
+    if (envPasscode && safeEqualStrings(password, envPasscode)) {
+      if (!envEmail || safeEqualStrings(email, envEmail)) {
+        const token = signAdminToken({
+          sub: 'env-admin',
+          email,
+          name: 'Intrax Solutions Admin',
+        });
+        return res.json({
+          token,
+          admin: { id: 0, name: 'Intrax Solutions Admin', email },
+        });
+      }
+    }
+
+    const found = await db
+      .select()
+      .from(adminUsers)
+      .where(eq(adminUsers.email, email))
+      .limit(1);
+
+    if (found.length === 0 || !verifyPassword(password, found[0].passwordHash)) {
+      return res.status(401).json({ error: 'Invalid email or password.' });
+    }
+
+    const admin = found[0];
+    const token = signAdminToken({
+      sub: String(admin.id),
+      email: admin.email,
+      name: admin.name,
+    });
+
+    return res.json({
+      token,
+      admin: { id: admin.id, name: admin.name, email: admin.email },
+    });
+  } catch (err) {
+    console.error('[POST /api/admin/login Error]', err);
+    return res.status(500).json({ error: 'Login failed' });
+  }
+});
+
+app.get('/api/admin/me', requireAdmin, (req: AuthedRequest, res) => {
+  return res.json({ admin: req.admin });
+});
+
+// ---------------- Admin Dashboard Stats ----------------
+
+app.get('/api/admin/stats', requireAdmin, async (_req, res) => {
+  if (!db) return res.status(503).json({ error: 'Database unavailable' });
+  try {
+    const [[{ value: totalCaseStudies }], [{ value: totalPortfolios }], [{ value: totalReviews }], [{ value: totalMessages }]] =
+      await Promise.all([
+        db.select({ value: count() }).from(caseStudies),
+        db.select({ value: count() }).from(portfolios),
+        db.select({ value: count() }).from(testimonials),
+        db.select({ value: count() }).from(contactMessages),
+      ]);
+
+    const recentMessages = await db
+      .select()
+      .from(contactMessages)
+      .orderBy(desc(contactMessages.createdAt))
+      .limit(5);
+
+    return res.json({
+      totalCaseStudies,
+      totalPortfolios,
+      totalReviews,
+      totalMessages,
+      recentMessages,
+    });
+  } catch (err) {
+    console.error('[GET /api/admin/stats Error]', err);
+    return res.status(500).json({ error: 'Failed to load dashboard stats' });
+  }
+});
+
+// ---------------- Admin Case Studies CRUD ----------------
+
+app.post('/api/admin/case-studies', requireAdmin, async (req, res) => {
+  if (!db) return res.status(503).json({ error: 'Database unavailable' });
+
+  const existing = await db.select({ id: caseStudies.id }).from(caseStudies);
+  const nextNum = String(existing.length + 1).padStart(2, '0');
+
+  const title = String(req.body?.title || `Case Study ${nextNum}`).trim();
+  const storyLabel = String(req.body?.storyLabel || `Success Story ${nextNum}`).trim();
+  const code = String(req.body?.code || nextNum).trim();
+  const badge = String(req.body?.badge || '').trim();
+  const storeNameRaw = String(req.body?.storeName || '').trim();
+  const storeName = storeNameRaw ? storeNameRaw : null;
+  const period = String(req.body?.period || '').trim();
+  const summary = String(req.body?.summary || '').trim();
+  const image = String(req.body?.image || '').trim();
+  const rawMetrics = Array.isArray(req.body?.metrics) ? req.body.metrics : [];
+
+  if (!title || !badge || !summary) {
+    return res.status(400).json({ error: 'Title, badge metric, and description are required.' });
+  }
+  if (!isSafeImageSource(image, false)) {
+    return res.status(400).json({ error: 'Please provide a valid single image URL or upload an image.' });
+  }
+
+  const metrics: CaseStudyMetric[] = rawMetrics
+    .map((m: any) => ({
+      label: String(m?.label || '').trim(),
+      value: String(m?.value || '').trim(),
+    }))
+    .filter((m: CaseStudyMetric) => m.label && m.value)
+    .slice(0, 8);
+
+  try {
+    const [created] = await db
+      .insert(caseStudies)
+      .values({
+        code,
+        storyLabel,
+        title,
+        badge,
+        storeName,
+        period,
+        summary,
+        image,
+        metrics,
+      })
+      .returning();
+
+    return res.status(201).json(created);
+  } catch (err) {
+    console.error('[POST /api/admin/case-studies Error]', err);
+    return res.status(500).json({ error: 'Failed to create case study' });
+  }
+});
+
+app.put('/api/admin/case-studies/:id', requireAdmin, async (req, res) => {
+  if (!db) return res.status(503).json({ error: 'Database unavailable' });
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'Invalid case study ID' });
+  }
+
+  const title = String(req.body?.title || '').trim();
+  const storyLabel = String(req.body?.storyLabel || title).trim();
+  const badge = String(req.body?.badge || '').trim();
+  const storeNameRaw = String(req.body?.storeName || '').trim();
+  const storeName = storeNameRaw ? storeNameRaw : null;
+  const period = String(req.body?.period || '').trim();
+  const summary = String(req.body?.summary || '').trim();
+  const image = String(req.body?.image || '').trim();
+  const rawMetrics = Array.isArray(req.body?.metrics) ? req.body.metrics : [];
+
+  if (!title || !badge || !summary) {
+    return res.status(400).json({ error: 'Title, badge, and summary are required.' });
+  }
+  if (!isSafeImageSource(image, false)) {
+    return res.status(400).json({ error: 'Please provide a valid image.' });
+  }
+
+  const metrics: CaseStudyMetric[] = rawMetrics
+    .map((m: any) => ({
+      label: String(m?.label || '').trim(),
+      value: String(m?.value || '').trim(),
+    }))
+    .filter((m: CaseStudyMetric) => m.label && m.value)
+    .slice(0, 8);
+
+  try {
+    const [updated] = await db
+      .update(caseStudies)
+      .set({
+        storyLabel,
+        title,
+        badge,
+        storeName,
+        period,
+        summary,
+        image,
+        metrics,
+        updatedAt: new Date(),
+      })
+      .where(eq(caseStudies.id, id))
+      .returning();
+
+    if (!updated) return res.status(404).json({ error: 'Case study not found' });
+    return res.json(updated);
+  } catch (err) {
+    console.error('[PUT /api/admin/case-studies/:id Error]', err);
+    return res.status(500).json({ error: 'Failed to update case study' });
+  }
+});
+
+app.delete('/api/admin/case-studies/:id', requireAdmin, async (req, res) => {
+  if (!db) return res.status(503).json({ error: 'Database unavailable' });
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'Invalid case study ID' });
+  }
+
+  try {
+    const deleted = await db
+      .delete(caseStudies)
+      .where(eq(caseStudies.id, id))
+      .returning({ id: caseStudies.id });
+    if (deleted.length === 0) return res.status(404).json({ error: 'Case study not found' });
+    return res.json({ deletedId: id });
+  } catch (err) {
+    console.error('[DELETE /api/admin/case-studies/:id Error]', err);
+    return res.status(500).json({ error: 'Failed to delete case study' });
+  }
+});
+
+// ---------------- Admin Portfolios CRUD ----------------
+
+app.post('/api/admin/portfolios', requireAdmin, async (req, res) => {
+  if (!db) return res.status(503).json({ error: 'Database unavailable' });
+
+  const name = String(req.body?.name || '').trim();
+  const description = String(req.body?.description || '').trim();
+  const rawStats = Array.isArray(req.body?.stats) ? req.body.stats : [];
+  const rawImages = Array.isArray(req.body?.images) ? req.body.images : [];
+
+  if (!name) {
+    return res.status(400).json({ error: 'Portfolio brand name is required.' });
+  }
+
+  const images = rawImages
+    .map((img: unknown) => String(img || '').trim())
+    .filter((img: string) => isSafeImageSource(img, false))
+    .slice(0, 12);
+
+  if (images.length === 0) {
+    return res.status(400).json({ error: 'Please add at least one valid image.' });
+  }
+
+  const stats: PortfolioStat[] = rawStats
+    .map((s: any) => ({
+      value: String(s?.value || '').trim(),
+      label: String(s?.label || '').trim(),
+    }))
+    .filter((s: PortfolioStat) => s.value && s.label)
+    .slice(0, 8);
+
+  try {
+    const [created] = await db
+      .insert(portfolios)
+      .values({
+        name,
+        slug: toSlug(name) || `brand-${Date.now()}`,
+        description,
+        stats,
+        images,
+      })
+      .returning();
+
+    return res.status(201).json(created);
+  } catch (err) {
+    console.error('[POST /api/admin/portfolios Error]', err);
+    return res.status(500).json({ error: 'Failed to create portfolio entry' });
+  }
+});
+
+app.put('/api/admin/portfolios/:id', requireAdmin, async (req, res) => {
+  if (!db) return res.status(503).json({ error: 'Database unavailable' });
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'Invalid portfolio ID' });
+  }
+
+  const name = String(req.body?.name || '').trim();
+  const description = String(req.body?.description || '').trim();
+  const rawStats = Array.isArray(req.body?.stats) ? req.body.stats : [];
+  const rawImages = Array.isArray(req.body?.images) ? req.body.images : [];
+
+  if (!name) {
+    return res.status(400).json({ error: 'Brand name is required.' });
+  }
+
+  const images = rawImages
+    .map((img: unknown) => String(img || '').trim())
+    .filter((img: string) => isSafeImageSource(img, false))
+    .slice(0, 12);
+
+  if (images.length === 0) {
+    return res.status(400).json({ error: 'Please include at least one valid image.' });
+  }
+
+  const stats: PortfolioStat[] = rawStats
+    .map((s: any) => ({
+      value: String(s?.value || '').trim(),
+      label: String(s?.label || '').trim(),
+    }))
+    .filter((s: PortfolioStat) => s.value && s.label)
+    .slice(0, 8);
+
+  try {
+    const [updated] = await db
+      .update(portfolios)
+      .set({
+        name,
+        slug: toSlug(name) || `brand-${id}`,
+        description,
+        stats,
+        images,
+        updatedAt: new Date(),
+      })
+      .where(eq(portfolios.id, id))
+      .returning();
+
+    if (!updated) return res.status(404).json({ error: 'Portfolio item not found' });
+    return res.json(updated);
+  } catch (err) {
+    console.error('[PUT /api/admin/portfolios/:id Error]', err);
+    return res.status(500).json({ error: 'Failed to update portfolio item' });
+  }
+});
+
+app.delete('/api/admin/portfolios/:id', requireAdmin, async (req, res) => {
+  if (!db) return res.status(503).json({ error: 'Database unavailable' });
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'Invalid portfolio ID' });
+  }
+
+  try {
+    const deleted = await db
+      .delete(portfolios)
+      .where(eq(portfolios.id, id))
+      .returning({ id: portfolios.id });
+    if (deleted.length === 0) return res.status(404).json({ error: 'Portfolio item not found' });
+    return res.json({ deletedId: id });
+  } catch (err) {
+    console.error('[DELETE /api/admin/portfolios/:id Error]', err);
+    return res.status(500).json({ error: 'Failed to delete portfolio item' });
+  }
+});
+
+// ---------------- Admin Testimonials / Reviews CRUD ----------------
+
+app.post('/api/admin/testimonials', requireAdmin, async (req, res) => {
+  if (!db) return res.status(503).json({ error: 'Database unavailable' });
+
+  const name = String(req.body?.name || '').trim();
+  const role = String(req.body?.role || '').trim();
+  const company = String(req.body?.company || '').trim();
+  const rating = Math.min(5, Math.max(1, Number(req.body?.rating || 5)));
+  const text = String(req.body?.text || '').trim();
+  const profileImageRaw = String(req.body?.profileImage || '').trim();
+  const outcomeRaw = String(req.body?.outcome || '').trim();
+
+  if (!name || !role || !text) {
+    return res.status(400).json({ error: 'Client name, role, and review text are required.' });
+  }
+  if (profileImageRaw && !isSafeImageSource(profileImageRaw, true)) {
+    return res.status(400).json({ error: 'Invalid profile image URL or upload format.' });
+  }
+
+  try {
+    const [{ value: tCount }] = await db.select({ value: count() }).from(testimonials);
+    const avatarBg = AVATAR_GRADIENTS[tCount % AVATAR_GRADIENTS.length];
+
+    const [created] = await db
+      .insert(testimonials)
+      .values({
+        name,
+        role,
+        company,
+        rating,
+        text,
+        profileImage: profileImageRaw || null,
+        outcome: outcomeRaw || null,
+        avatarBg,
+        initials: getInitials(name),
+      })
+      .returning();
+
+    return res.status(201).json(created);
+  } catch (err) {
+    console.error('[POST /api/admin/testimonials Error]', err);
+    return res.status(500).json({ error: 'Failed to create review' });
+  }
+});
+
+app.put('/api/admin/testimonials/:id', requireAdmin, async (req, res) => {
+  if (!db) return res.status(503).json({ error: 'Database unavailable' });
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'Invalid review ID' });
+  }
+
+  const name = String(req.body?.name || '').trim();
+  const role = String(req.body?.role || '').trim();
+  const company = String(req.body?.company || '').trim();
+  const rating = Math.min(5, Math.max(1, Number(req.body?.rating || 5)));
+  const text = String(req.body?.text || '').trim();
+  const profileImageRaw = String(req.body?.profileImage || '').trim();
+  const outcomeRaw = String(req.body?.outcome || '').trim();
+
+  if (!name || !role || !text) {
+    return res.status(400).json({ error: 'Name, role, and review message are required.' });
+  }
+  if (profileImageRaw && !isSafeImageSource(profileImageRaw, true)) {
+    return res.status(400).json({ error: 'Invalid profile image URL or format.' });
+  }
+
+  try {
+    const [updated] = await db
+      .update(testimonials)
+      .set({
+        name,
+        role,
+        company,
+        rating,
+        text,
+        profileImage: profileImageRaw || null,
+        outcome: outcomeRaw || null,
+        initials: getInitials(name),
+        updatedAt: new Date(),
+      })
+      .where(eq(testimonials.id, id))
+      .returning();
+
+    if (!updated) return res.status(404).json({ error: 'Review not found' });
+    return res.json(updated);
+  } catch (err) {
+    console.error('[PUT /api/admin/testimonials/:id Error]', err);
+    return res.status(500).json({ error: 'Failed to update review' });
+  }
+});
+
+app.delete('/api/admin/testimonials/:id', requireAdmin, async (req, res) => {
+  if (!db) return res.status(503).json({ error: 'Database unavailable' });
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'Invalid review ID' });
+  }
+
+  try {
+    const deleted = await db
+      .delete(testimonials)
+      .where(eq(testimonials.id, id))
+      .returning({ id: testimonials.id });
+    if (deleted.length === 0) return res.status(404).json({ error: 'Review not found' });
+    return res.json({ deletedId: id });
+  } catch (err) {
+    console.error('[DELETE /api/admin/testimonials/:id Error]', err);
+    return res.status(500).json({ error: 'Failed to delete review' });
+  }
+});
+
+// ---------------- Admin Contact Messages & Excel Export ----------------
+
+app.get('/api/admin/messages', requireAdmin, async (_req, res) => {
+  if (!db) return res.status(503).json({ error: 'Database unavailable' });
+  try {
+    const rows = await db
+      .select()
+      .from(contactMessages)
+      .orderBy(desc(contactMessages.createdAt));
+    return res.json(rows);
+  } catch (err) {
+    console.error('[GET /api/admin/messages Error]', err);
+    return res.status(500).json({ error: 'Failed to load messages' });
+  }
+});
+
+app.delete('/api/admin/messages/:id', requireAdmin, async (req, res) => {
+  if (!db) return res.status(503).json({ error: 'Database unavailable' });
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'Invalid message ID' });
+  }
+
+  try {
+    const deleted = await db
+      .delete(contactMessages)
+      .where(eq(contactMessages.id, id))
+      .returning({ id: contactMessages.id });
+    if (deleted.length === 0) return res.status(404).json({ error: 'Message not found' });
+    return res.json({ deletedId: id });
+  } catch (err) {
+    console.error('[DELETE /api/admin/messages/:id Error]', err);
+    return res.status(500).json({ error: 'Failed to delete message' });
+  }
+});
+
+app.get('/api/admin/messages/export', requireAdmin, async (_req, res) => {
+  if (!db) return res.status(503).json({ error: 'Database unavailable' });
+  try {
+    const rows = await db
+      .select()
+      .from(contactMessages)
+      .orderBy(desc(contactMessages.createdAt));
+    const buffer = await buildContactMessagesWorkbook(rows);
+
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
+    res.setHeader(
+      'Content-Disposition',
+      'attachment; filename="intrax-solutions-messages.xlsx"'
+    );
+    return res.send(buffer);
+  } catch (err) {
+    console.error('[GET /api/admin/messages/export Error]', err);
+    return res.status(500).json({ error: 'Failed to generate Excel export' });
+  }
+});
+
+// ---------------- Server Bootstrap ----------------
+
+async function startServer() {
+  try {
+    await ensureTablesExist();
+    await seedDatabaseIfEmpty();
+  } catch (err) {
+    console.error('[Neon Startup Bootstrap Error]', err);
+  }
+
+  if (process.env.NODE_ENV !== 'production') {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distPath = path.join(process.cwd(), 'dist');
+    app.use(express.static(distPath));
+    app.get('/{*splat}', (_req, res) => {
+      res.sendFile(path.join(distPath, 'index.html'));
+    });
+  }
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Intrax Solutions server running on http://localhost:${PORT}`);
+  });
+}
+
+startServer();

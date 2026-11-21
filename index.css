@@ -1,83 +1,141 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;700;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 
-  --color-brand-50: #fffbeb;
-  --color-brand-100: #fef3c7;
-  --color-brand-200: #fde68a;
-  --color-brand-300: #fcd34d;
-  --color-brand-400: #fbbf24;
-  --color-brand-500: #ffd900;
-  --color-brand-600: #d97706;
-  --color-brand-700: #b45309;
-  --color-brand-800: #92400e;
-  --color-brand-900: #78350f;
-  --color-brand-950: #451a03;
+  /* Intrax Solutions Primary & Blue Palette */
+  --color-navy-900: #102B58;
+  --color-electric-500: #086CE8;
+  --color-bright-400: #0B8FF3;
+  --color-midnight-950: #080D18;
 
-  --color-neon: #ccff00;
-  --color-neon-400: #d9ff33;
-  --color-neon-500: #ccff00;
-  --color-neon-600: #a3cc00;
+  /* Dark UI Surface Tokens */
+  --color-dark-main: #080D18;
+  --color-dark-secondary: #0D1524;
+  --color-dark-card: #111C2E;
+  --color-dark-elevated: #17243A;
+  --color-dark-border: #25344B;
 
-  --color-gray-800: #1f2937;
-  --color-gray-850: #1f2937;
-  --color-gray-900: #111827;
-  --color-gray-950: #0a0a0a;
+  /* Light UI Tokens */
+  --color-light-main: #FFFFFF;
+  --color-light-secondary: #F5F8FC;
+  --color-light-text: #10213B;
+  --color-light-muted: #64748B;
+  --color-light-border: #E3EAF3;
 
-  --animate-marquee: marquee 25s linear infinite;
-  --animate-logo-float: logo-float 3s ease-in-out infinite;
-  --animate-m-glow: m-glow 2s ease-in-out infinite;
-  --animate-dot: dot 2s ease-in-out infinite;
+  /* Brand Scale Remapped to Deep Navy & Electric Blue */
+  --color-brand-50: #eff7ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-200: #bfdbfe;
+  --color-brand-300: #7dd3fc;
+  --color-brand-400: #0B8FF3;
+  --color-brand-500: #086CE8;
+  --color-brand-600: #0758c2;
+  --color-brand-700: #0d4291;
+  --color-brand-800: #102B58;
+  --color-brand-900: #0D1524;
+  --color-brand-950: #080D18;
+
+  --color-success: #16A36A;
+  --color-warning: #F0A52B;
+  --color-error: #E5484D;
+
+  --animate-marquee: marquee 30s linear infinite;
+  --animate-marquee-slow: marquee 48s linear infinite;
+  --animate-spin-slow: spin 16s linear infinite;
+  --animate-float-slow: float-slow 8s ease-in-out infinite;
+  --animate-pulse-glow: pulse-glow 5s ease-in-out infinite;
 
   @keyframes marquee {
-    from { transform: translateX(0%); }
-    to { transform: translateX(-100%); }
+    0% { transform: translateX(0%); }
+    100% { transform: translateX(-50%); }
   }
-  @keyframes logo-float {
-    0%, 100% { transform: translateY(0px); }
-    50% { transform: translateY(-5px); }
+  @keyframes marquee-ltr {
+    0% { transform: translateX(-50%); }
+    100% { transform: translateX(0%); }
   }
-  @keyframes m-glow {
-    0%, 100% { opacity: 0.6; filter: blur(0px); }
-    50% { opacity: 1; filter: blur(2px); }
+  @keyframes float-slow {
+    0%, 100% { transform: translateY(0px) translateX(0px); }
+    50% { transform: translateY(-14px) translateX(8px); }
   }
-  @keyframes dot {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.1); }
+  @keyframes pulse-glow {
+    0%, 100% { opacity: 0.35; transform: scale(1); }
+    50% { opacity: 0.7; transform: scale(1.08); }
   }
 }
 
-@utility yellow-glow {
-  text-shadow: 0 0 25px rgba(255, 217, 0, 0.4);
+@utility blue-glow {
+  text-shadow: 0 0 28px rgba(8, 108, 232, 0.45);
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
   body {
-    @apply font-sans bg-white text-gray-900;
+    @apply font-sans bg-[#080D18] text-white antialiased overflow-x-hidden;
   }
   h1, h2, h3, h4, h5, h6 {
     @apply font-display;
+    text-wrap: balance;
+  }
+}
+
+/* Marquee pause on hover */
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 38s linear infinite;
+}
+.marquee-track-slow {
+  display: flex;
+  width: max-content;
+  animation: marquee 52s linear infinite;
+}
+.marquee-track-ltr {
+  display: flex;
+  width: max-content;
+  animation: marquee-ltr 40s linear infinite;
+}
+.marquee-track-ltr-slow {
+  display: flex;
+  width: max-content;
+  animation: marquee-ltr 55s linear infinite;
+}
+.marquee-wrapper:hover .marquee-track,
+.marquee-wrapper:hover .marquee-track-slow,
+.marquee-wrapper:hover .marquee-track-ltr,
+.marquee-wrapper:hover .marquee-track-ltr-slow {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track,
+  .marquee-track-slow,
+  .animate-spin-slow,
+  .animate-float-slow,
+  .animate-pulse-glow {
+    animation: none !important;
   }
 }
 
 /* Custom Scrollbar */
 .scrollbar-hide::-webkit-scrollbar {
-    display: none;
+  display: none;
 }
 .scrollbar-hide {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 .custom-scrollbar::-webkit-scrollbar {
-  width: 4px;
+  width: 5px;
 }
 .custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
+  background: #0D1524;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #ffd900;
+  background: #086CE8;
   border-radius: 10px;
 }

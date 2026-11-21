@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { Award } from 'lucide-react';
 
 interface CEOImageEffectProps {
@@ -11,91 +11,74 @@ interface CEOImageEffectProps {
 
 export const CEOImageEffect: React.FC<CEOImageEffectProps> = ({ src, alt, name, role }) => {
   return (
-    <div className="relative w-full max-w-md mx-auto aspect-[4/5] group border-4 border-brand-500/20 rounded-[3.2rem] p-2 transform rotate-3 hover:rotate-0 transition-transform duration-500">
+    <div className="relative w-full max-w-md mx-auto aspect-[3/4] group border border-[#086CE8]/35 rounded-3xl p-2.5 bg-[#111C2E]/80 shadow-[0_24px_60px_rgba(8,13,24,0.55)]">
       {/* Grid Background */}
-      <div 
-        className="absolute inset-0 rounded-[3rem] overflow-hidden"
+      <div
+        className="absolute inset-0 rounded-[1.4rem] overflow-hidden"
         style={{
           background: `
-            linear-gradient(to right, rgba(255, 217, 0, 0.15) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(255, 217, 0, 0.15) 1px, transparent 1px)
+            linear-gradient(to right, rgba(8, 108, 232, 0.14) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(8, 108, 232, 0.14) 1px, transparent 1px)
           `,
-          backgroundSize: '40px 40px',
-          backgroundColor: '#050505'
+          backgroundSize: '36px 36px',
+          backgroundColor: '#0D1524',
         }}
       >
-        {/* Animated Glow */}
         <motion.div
           animate={{
-            scale: [1, 1.3, 1],
-            opacity: [0.4, 0.8, 0.4],
+            scale: [1, 1.25, 1],
+            opacity: [0.35, 0.7, 0.35],
           }}
           transition={{
-            duration: 3,
+            duration: 4,
             repeat: Infinity,
-            ease: "easeInOut"
+            ease: 'easeInOut',
           }}
           className="absolute inset-0"
           style={{
-            background: 'radial-gradient(circle at center, rgba(255, 217, 0, 0.3) 0%, transparent 70%)'
+            background: 'radial-gradient(circle at center, rgba(8, 108, 232, 0.32) 0%, transparent 70%)',
           }}
-        />
-        
-        {/* Secondary Glows */}
-        <motion.div
-          animate={{
-            x: [-20, 20, -20],
-            y: [-20, 20, -20],
-          }}
-          transition={{
-            duration: 6,
-            repeat: Infinity,
-            ease: "linear"
-          }}
-          className="absolute top-1/4 left-1/4 w-64 h-64 bg-brand-500/10 blur-[80px] rounded-full"
         />
       </div>
 
-      {/* Main Image Container */}
-      <div className="relative h-full w-full flex items-end justify-center overflow-hidden rounded-[3rem] border-4 border-brand-500/30 group-hover:border-brand-500 transition-colors duration-500">
-        <img 
-          src={src} 
-          alt={alt} 
-          className="relative z-10 w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700 transform group-hover:scale-105"
+      {/* Main Image Container - Full Original Color */}
+      <div className="relative h-full w-full flex items-end justify-center overflow-hidden rounded-[1.3rem] border border-[#25344B] group-hover:border-[#086CE8] transition-colors duration-500">
+        <img
+          src={src}
+          alt={alt}
+          className="relative z-10 w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
+          referrerPolicy="no-referrer"
         />
-        
-        {/* Overlay Gradient for depth */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/600 via-transparent to-transparent z-20" />
+
+        <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#080D18]/80 via-[#080D18]/20 to-transparent z-20" />
       </div>
 
-      {/* Certified Expert Badge */}
-      <motion.div 
-        initial={{ x: 20, opacity: 0 }}
+      {/* Certified Leadership Badge */}
+      <motion.div
+        initial={{ x: 16, opacity: 0 }}
         whileInView={{ x: 0, opacity: 1 }}
-        transition={{ delay: 0.5 }}
-        className="absolute bottom-8 right-[-20px] md:right-[-32px] z-30 bg-white/20 backdrop-blur-md p-6 rounded-2xl shadow-2xl border-2 border-brand-500 min-w-[260px]"
+        viewport={{ once: true }}
+        transition={{ delay: 0.3 }}
+        className="absolute bottom-5 -right-3 sm:-right-6 z-30 bg-[#111C2E]/95 backdrop-blur-md px-5 py-4 rounded-2xl shadow-2xl border border-[#086CE8]/60 min-w-[230px]"
       >
-        <div className="flex items-center gap-1">
-          <div className="w-12 h-12 bg-brand-500/50 rounded-full flex items-center justify-center shrink-0 shadow-lg backdrop-blur-sm">
-            <Award size={24} className="text-white" />
+        <div className="flex items-center gap-3.5">
+          <div className="w-11 h-11 bg-gradient-to-br from-[#102B58] to-[#086CE8] rounded-xl flex items-center justify-center shrink-0 shadow-lg">
+            <Award size={22} className="text-white" />
           </div>
           <div>
-            <p className="font-black text-white text-lg leading-tight">Certified Expert</p>
-            <p className="text-xs text-brand-500 font-bold uppercase tracking-wider">Digital Marketing</p>
+            <p className="font-display font-bold text-white text-sm leading-tight">{name}</p>
+            <p className="text-[11px] text-[#0B8FF3] font-semibold uppercase tracking-wider mt-0.5">
+              {role} · Intrax Solutions
+            </p>
           </div>
         </div>
       </motion.div>
 
-      {/* Floating Elements */}
+      {/* Subtle Corner Accent */}
       <motion.div
         animate={{ rotate: 360 }}
-        transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-        className="absolute -top-10 -left-10 w-20 h-20 border border-brand-500/20 rounded-xl -z-10"
-      />
-      <motion.div
-        animate={{ y: [0, -20, 0] }}
-        transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-        className="absolute top-20 -right-10 w-12 h-12 bg-brand-500/10 rounded-full -z-10"
+        transition={{ duration: 24, repeat: Infinity, ease: 'linear' }}
+        className="hidden sm:block absolute -top-6 -left-6 w-14 h-14 border border-[#086CE8]/30 rounded-xl -z-10"
       />
     </div>
   );
