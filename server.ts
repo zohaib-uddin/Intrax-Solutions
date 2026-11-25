@@ -16,7 +16,12 @@ import {
   type CaseStudyMetric,
   type PortfolioStat,
 } from './db/schema';
-import { seedDatabaseIfEmpty } from './db/seed';
+import {
+  seedDatabaseIfEmpty,
+  INITIAL_CASE_STUDIES,
+  INITIAL_PORTFOLIOS,
+  INITIAL_TESTIMONIALS,
+} from './db/seed';
 
 dotenv.config();
 
@@ -255,6 +260,39 @@ const AVATAR_GRADIENTS = [
   'from-[#0D1524] to-[#086CE8]',
 ];
 
+// ---------------- In-Memory Fallback Store (when DATABASE_URL is unset) ----------------
+
+const memNow = () => new Date();
+const memStore = {
+  nextCaseStudyId: INITIAL_CASE_STUDIES.length + 1,
+  nextPortfolioId: INITIAL_PORTFOLIOS.length + 1,
+  nextTestimonialId: INITIAL_TESTIMONIALS.length + 1,
+  nextMessageId: 1,
+  nextAdminId: 1,
+  adminUsers: [] as { id: number; name: string; email: string; passwordHash: string; createdAt: Date }[],
+  caseStudies: INITIAL_CASE_STUDIES.map((cs, i) => ({
+    id: i + 1,
+    ...cs,
+    createdAt: memNow(),
+    updatedAt: memNow(),
+  })),
+  portfolios: INITIAL_PORTFOLIOS.map((pf, i) => ({
+    id: i + 1,
+    ...pf,
+    slug: toSlug(pf.name),
+    createdAt: memNow(),
+    updatedAt: memNow(),
+  })),
+  testimonials: INITIAL_TESTIMONIALS.map((t, i) => ({
+    id: i + 1,
+    ...t,
+    profileImage: null as string | null,
+    createdAt: memNow(),
+    updatedAt: memNow(),
+  })),
+  contactMessages: [] as (typeof contactMessages.$inferSelect)[],
+};
+
 // ---------------- Excel Persistence Helpers ----------------
 
 async function appendContactRowToExcel(row: {
@@ -353,7 +391,12 @@ async function buildContactMessagesWorkbook(
 app.get('/api/health', async (_req, res) => {
   try {
     if (!db) {
-      return res.status(503).json({ status: 'error', dbConfigured: false });
+      return res.json({
+        status: 'ok',
+        dbConfigured: false,
+        mode: 'memory-fallback',
+        caseStudiesCount: memStore.caseStudies.length,
+      });
     }
     const [{ value: cs }] = await db.select({ value: count() }).from(caseStudies);
     return res.json({ status: 'ok', dbConfigured: true, caseStudiesCount: cs });
@@ -364,7 +407,7 @@ app.get('/api/health', async (_req, res) => {
 });
 
 app.get('/api/case-studies', async (_req, res) => {
-  if (!db) return res.status(503).json({ error: 'Database unavailable' });
+  if (!db) return res.json(memStore.caseStudies);
   try {
     const rows = await db.select().from(caseStudies).orderBy(asc(caseStudies.id));
     return res.json(rows);
@@ -375,7 +418,7 @@ app.get('/api/case-studies', async (_req, res) => {
 });
 
 app.get('/api/portfolios', async (_req, res) => {
-  if (!db) return res.status(503).json({ error: 'Database unavailable' });
+  if (!db) return res.json(memStore.portfolios);
   try {
     const rows = await db.select().from(portfolios).orderBy(asc(portfolios.id));
     return res.json(rows);
@@ -386,7 +429,7 @@ app.get('/api/portfolios', async (_req, res) => {
 });
 
 app.get('/api/testimonials', async (_req, res) => {
-  if (!db) return res.status(503).json({ error: 'Database unavailable' });
+  if (!db) return res.json(memStore.testimonials);
   try {
     const rows = await db.select().from(testimonials).orderBy(asc(testimonials.id));
     return res.json(rows);
@@ -397,8 +440,6 @@ app.get('/api/testimonials', async (_req, res) => {
 });
 
 app.post('/api/contact', async (req, res) => {
-  if (!db) return res.status(503).json({ error: 'Database unavailable' });
-
   const fullName = String(req.body?.fullName || '').trim();
   const email = String(req.body?.email || '').trim().toLowerCase();
   const phone = String(req.body?.phone || '').trim();
@@ -419,6 +460,25 @@ app.post('/api/contact', async (req, res) => {
   }
   if (message.length < 5 || message.length > 5000) {
     return res.status(400).json({ error: 'Please enter a valid project message.' });
+  }
+
+  if (!db) {
+    const created = {
+      id: memStore.nextMessageId++,
+      fullName,
+      email,
+      phone,
+      subject,
+      message,
+      syncedToSheet: false,
+      createdAt: new Date(),
+    };
+    memStore.contactMessages.unshift(created);
+    return res.status(201).json({
+      message: 'Message submitted successfully.',
+      id: created.id,
+      syncedToSheet: false,
+    });
   }
 
   try {
@@ -494,9 +554,14 @@ app.post('/api/contact', async (req, res) => {
 // ---------------- Admin Authentication APIs ----------------
 
 app.get('/api/admin/status', async (_req, res) => {
-  if (!db) return res.status(503).json({ error: 'Database unavailable' });
+  const envPasscodeSet = Boolean((process.env.ADMIN_PASSCODE || '').trim());
+  if (!db) {
+    return res.json({
+      needsClaim: memStore.adminUsers.length === 0 && !envPasscodeSet,
+      envConfigured: envPasscodeSet,
+    });
+  }
   try {
-    const envPasscodeSet = Boolean((process.env.ADMIN_PASSCODE || '').trim());
     const [{ value: adminCount }] = await db.select({ value: count() }).from(adminUsers);
     return res.json({
       needsClaim: adminCount === 0 && !envPasscodeSet,
@@ -509,24 +574,47 @@ app.get('/api/admin/status', async (_req, res) => {
 });
 
 app.post('/api/admin/claim', async (req, res) => {
-  if (!db) return res.status(503).json({ error: 'Database unavailable' });
+  const envPasscodeSet = Boolean((process.env.ADMIN_PASSCODE || '').trim());
+  const name = String(req.body?.name || 'Admin').trim();
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const password = String(req.body?.password || '');
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ error: 'Enter a valid admin email address.' });
+  }
+  if (password.length < 8) {
+    return res.status(400).json({ error: 'Password must be at least 8 characters long.' });
+  }
+
+  if (!db) {
+    if (memStore.adminUsers.length > 0 || envPasscodeSet) {
+      return res.status(403).json({ error: 'Admin access is already configured. Please sign in.' });
+    }
+    const created = {
+      id: memStore.nextAdminId++,
+      name: name || 'Intrax Admin',
+      email,
+      passwordHash: hashPassword(password),
+      createdAt: new Date(),
+    };
+    memStore.adminUsers.push(created);
+    const token = signAdminToken({
+      sub: String(created.id),
+      email: created.email,
+      name: created.name,
+    });
+    setSessionCookie(req, res, token);
+    return res.status(201).json({
+      token,
+      admin: { id: created.id, name: created.name, email: created.email },
+    });
+  }
+
   try {
-    const envPasscodeSet = Boolean((process.env.ADMIN_PASSCODE || '').trim());
     const [{ value: adminCount }] = await db.select({ value: count() }).from(adminUsers);
 
     if (adminCount > 0 || envPasscodeSet) {
       return res.status(403).json({ error: 'Admin access is already configured. Please sign in.' });
-    }
-
-    const name = String(req.body?.name || 'Admin').trim();
-    const email = String(req.body?.email || '').trim().toLowerCase();
-    const password = String(req.body?.password || '');
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return res.status(400).json({ error: 'Enter a valid admin email address.' });
-    }
-    if (password.length < 8) {
-      return res.status(400).json({ error: 'Password must be at least 8 characters long.' });
     }
 
     const passwordHash = hashPassword(password);
@@ -553,8 +641,6 @@ app.post('/api/admin/claim', async (req, res) => {
 });
 
 app.post('/api/admin/login', async (req, res) => {
-  if (!db) return res.status(503).json({ error: 'Database unavailable' });
-
   const email = String(req.body?.email || '').trim().toLowerCase();
   const password = String(req.body?.password || '');
 
@@ -579,6 +665,23 @@ app.post('/api/admin/login', async (req, res) => {
           admin: { id: 0, name: 'Intrax Solutions Admin', email },
         });
       }
+    }
+
+    if (!db) {
+      const memAdmin = memStore.adminUsers.find((a) => a.email === email);
+      if (!memAdmin || !verifyPassword(password, memAdmin.passwordHash)) {
+        return res.status(401).json({ error: 'Invalid email or password.' });
+      }
+      const token = signAdminToken({
+        sub: String(memAdmin.id),
+        email: memAdmin.email,
+        name: memAdmin.name,
+      });
+      setSessionCookie(req, res, token);
+      return res.json({
+        token,
+        admin: { id: memAdmin.id, name: memAdmin.name, email: memAdmin.email },
+      });
     }
 
     const found = await db
@@ -644,7 +747,15 @@ app.get('/api/admin/me', requireAdmin, (req: AuthedRequest, res) => {
 // ---------------- Admin Dashboard Stats ----------------
 
 app.get('/api/admin/stats', requireAdmin, async (_req, res) => {
-  if (!db) return res.status(503).json({ error: 'Database unavailable' });
+  if (!db) {
+    return res.json({
+      totalCaseStudies: memStore.caseStudies.length,
+      totalPortfolios: memStore.portfolios.length,
+      totalReviews: memStore.testimonials.length,
+      totalMessages: memStore.contactMessages.length,
+      recentMessages: memStore.contactMessages.slice(0, 5),
+    });
+  }
   try {
     const [[{ value: totalCaseStudies }], [{ value: totalPortfolios }], [{ value: totalReviews }], [{ value: totalMessages }]] =
       await Promise.all([
@@ -676,10 +787,10 @@ app.get('/api/admin/stats', requireAdmin, async (_req, res) => {
 // ---------------- Admin Case Studies CRUD ----------------
 
 app.post('/api/admin/case-studies', requireAdmin, async (req, res) => {
-  if (!db) return res.status(503).json({ error: 'Database unavailable' });
-
-  const existing = await db.select({ id: caseStudies.id }).from(caseStudies);
-  const nextNum = String(existing.length + 1).padStart(2, '0');
+  const existingCount = db
+    ? (await db.select({ id: caseStudies.id }).from(caseStudies)).length
+    : memStore.caseStudies.length;
+  const nextNum = String(existingCount + 1).padStart(2, '0');
 
   const title = String(req.body?.title || `Case Study ${nextNum}`).trim();
   const storyLabel = String(req.body?.storyLabel || `Success Story ${nextNum}`).trim();
@@ -707,6 +818,25 @@ app.post('/api/admin/case-studies', requireAdmin, async (req, res) => {
     .filter((m: CaseStudyMetric) => m.label && m.value)
     .slice(0, 8);
 
+  if (!db) {
+    const created = {
+      id: memStore.nextCaseStudyId++,
+      code,
+      storyLabel,
+      title,
+      badge,
+      storeName,
+      period,
+      summary,
+      image,
+      metrics,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    memStore.caseStudies.push(created);
+    return res.status(201).json(created);
+  }
+
   try {
     const [created] = await db
       .insert(caseStudies)
@@ -731,7 +861,6 @@ app.post('/api/admin/case-studies', requireAdmin, async (req, res) => {
 });
 
 app.put('/api/admin/case-studies/:id', requireAdmin, async (req, res) => {
-  if (!db) return res.status(503).json({ error: 'Database unavailable' });
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
     return res.status(400).json({ error: 'Invalid case study ID' });
@@ -762,6 +891,24 @@ app.put('/api/admin/case-studies/:id', requireAdmin, async (req, res) => {
     .filter((m: CaseStudyMetric) => m.label && m.value)
     .slice(0, 8);
 
+  if (!db) {
+    const idx = memStore.caseStudies.findIndex((c) => c.id === id);
+    if (idx === -1) return res.status(404).json({ error: 'Case study not found' });
+    memStore.caseStudies[idx] = {
+      ...memStore.caseStudies[idx],
+      storyLabel,
+      title,
+      badge,
+      storeName,
+      period,
+      summary,
+      image,
+      metrics,
+      updatedAt: new Date(),
+    };
+    return res.json(memStore.caseStudies[idx]);
+  }
+
   try {
     const [updated] = await db
       .update(caseStudies)
@@ -788,10 +935,16 @@ app.put('/api/admin/case-studies/:id', requireAdmin, async (req, res) => {
 });
 
 app.delete('/api/admin/case-studies/:id', requireAdmin, async (req, res) => {
-  if (!db) return res.status(503).json({ error: 'Database unavailable' });
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
     return res.status(400).json({ error: 'Invalid case study ID' });
+  }
+
+  if (!db) {
+    const idx = memStore.caseStudies.findIndex((c) => c.id === id);
+    if (idx === -1) return res.status(404).json({ error: 'Case study not found' });
+    memStore.caseStudies.splice(idx, 1);
+    return res.json({ deletedId: id });
   }
 
   try {
@@ -810,8 +963,6 @@ app.delete('/api/admin/case-studies/:id', requireAdmin, async (req, res) => {
 // ---------------- Admin Portfolios CRUD ----------------
 
 app.post('/api/admin/portfolios', requireAdmin, async (req, res) => {
-  if (!db) return res.status(503).json({ error: 'Database unavailable' });
-
   const name = String(req.body?.name || '').trim();
   const description = String(req.body?.description || '').trim();
   const rawStats = Array.isArray(req.body?.stats) ? req.body.stats : [];
@@ -838,6 +989,21 @@ app.post('/api/admin/portfolios', requireAdmin, async (req, res) => {
     .filter((s: PortfolioStat) => s.value && s.label)
     .slice(0, 8);
 
+  if (!db) {
+    const created = {
+      id: memStore.nextPortfolioId++,
+      name,
+      slug: toSlug(name) || `brand-${Date.now()}`,
+      description,
+      stats,
+      images,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    memStore.portfolios.push(created);
+    return res.status(201).json(created);
+  }
+
   try {
     const [created] = await db
       .insert(portfolios)
@@ -858,7 +1024,6 @@ app.post('/api/admin/portfolios', requireAdmin, async (req, res) => {
 });
 
 app.put('/api/admin/portfolios/:id', requireAdmin, async (req, res) => {
-  if (!db) return res.status(503).json({ error: 'Database unavailable' });
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
     return res.status(400).json({ error: 'Invalid portfolio ID' });
@@ -890,6 +1055,21 @@ app.put('/api/admin/portfolios/:id', requireAdmin, async (req, res) => {
     .filter((s: PortfolioStat) => s.value && s.label)
     .slice(0, 8);
 
+  if (!db) {
+    const idx = memStore.portfolios.findIndex((p) => p.id === id);
+    if (idx === -1) return res.status(404).json({ error: 'Portfolio item not found' });
+    memStore.portfolios[idx] = {
+      ...memStore.portfolios[idx],
+      name,
+      slug: toSlug(name) || `brand-${id}`,
+      description,
+      stats,
+      images,
+      updatedAt: new Date(),
+    };
+    return res.json(memStore.portfolios[idx]);
+  }
+
   try {
     const [updated] = await db
       .update(portfolios)
@@ -913,10 +1093,16 @@ app.put('/api/admin/portfolios/:id', requireAdmin, async (req, res) => {
 });
 
 app.delete('/api/admin/portfolios/:id', requireAdmin, async (req, res) => {
-  if (!db) return res.status(503).json({ error: 'Database unavailable' });
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
     return res.status(400).json({ error: 'Invalid portfolio ID' });
+  }
+
+  if (!db) {
+    const idx = memStore.portfolios.findIndex((p) => p.id === id);
+    if (idx === -1) return res.status(404).json({ error: 'Portfolio item not found' });
+    memStore.portfolios.splice(idx, 1);
+    return res.json({ deletedId: id });
   }
 
   try {
@@ -935,8 +1121,6 @@ app.delete('/api/admin/portfolios/:id', requireAdmin, async (req, res) => {
 // ---------------- Admin Testimonials / Reviews CRUD ----------------
 
 app.post('/api/admin/testimonials', requireAdmin, async (req, res) => {
-  if (!db) return res.status(503).json({ error: 'Database unavailable' });
-
   const name = String(req.body?.name || '').trim();
   const role = String(req.body?.role || '').trim();
   const company = String(req.body?.company || '').trim();
@@ -950,6 +1134,26 @@ app.post('/api/admin/testimonials', requireAdmin, async (req, res) => {
   }
   if (profileImageRaw && !isSafeImageSource(profileImageRaw, true)) {
     return res.status(400).json({ error: 'Invalid profile image URL or upload format.' });
+  }
+
+  if (!db) {
+    const avatarBg = AVATAR_GRADIENTS[memStore.testimonials.length % AVATAR_GRADIENTS.length];
+    const created = {
+      id: memStore.nextTestimonialId++,
+      name,
+      role,
+      company,
+      rating,
+      text,
+      profileImage: profileImageRaw || null,
+      outcome: outcomeRaw || null,
+      avatarBg,
+      initials: getInitials(name),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    memStore.testimonials.push(created);
+    return res.status(201).json(created);
   }
 
   try {
@@ -979,7 +1183,6 @@ app.post('/api/admin/testimonials', requireAdmin, async (req, res) => {
 });
 
 app.put('/api/admin/testimonials/:id', requireAdmin, async (req, res) => {
-  if (!db) return res.status(503).json({ error: 'Database unavailable' });
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
     return res.status(400).json({ error: 'Invalid review ID' });
@@ -998,6 +1201,24 @@ app.put('/api/admin/testimonials/:id', requireAdmin, async (req, res) => {
   }
   if (profileImageRaw && !isSafeImageSource(profileImageRaw, true)) {
     return res.status(400).json({ error: 'Invalid profile image URL or format.' });
+  }
+
+  if (!db) {
+    const idx = memStore.testimonials.findIndex((t) => t.id === id);
+    if (idx === -1) return res.status(404).json({ error: 'Review not found' });
+    memStore.testimonials[idx] = {
+      ...memStore.testimonials[idx],
+      name,
+      role,
+      company,
+      rating,
+      text,
+      profileImage: profileImageRaw || null,
+      outcome: outcomeRaw || null,
+      initials: getInitials(name),
+      updatedAt: new Date(),
+    };
+    return res.json(memStore.testimonials[idx]);
   }
 
   try {
@@ -1026,10 +1247,16 @@ app.put('/api/admin/testimonials/:id', requireAdmin, async (req, res) => {
 });
 
 app.delete('/api/admin/testimonials/:id', requireAdmin, async (req, res) => {
-  if (!db) return res.status(503).json({ error: 'Database unavailable' });
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
     return res.status(400).json({ error: 'Invalid review ID' });
+  }
+
+  if (!db) {
+    const idx = memStore.testimonials.findIndex((t) => t.id === id);
+    if (idx === -1) return res.status(404).json({ error: 'Review not found' });
+    memStore.testimonials.splice(idx, 1);
+    return res.json({ deletedId: id });
   }
 
   try {
@@ -1048,7 +1275,7 @@ app.delete('/api/admin/testimonials/:id', requireAdmin, async (req, res) => {
 // ---------------- Admin Contact Messages & Excel Export ----------------
 
 app.get('/api/admin/messages', requireAdmin, async (_req, res) => {
-  if (!db) return res.status(503).json({ error: 'Database unavailable' });
+  if (!db) return res.json(memStore.contactMessages);
   try {
     const rows = await db
       .select()
@@ -1062,10 +1289,16 @@ app.get('/api/admin/messages', requireAdmin, async (_req, res) => {
 });
 
 app.delete('/api/admin/messages/:id', requireAdmin, async (req, res) => {
-  if (!db) return res.status(503).json({ error: 'Database unavailable' });
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
     return res.status(400).json({ error: 'Invalid message ID' });
+  }
+
+  if (!db) {
+    const idx = memStore.contactMessages.findIndex((m) => m.id === id);
+    if (idx === -1) return res.status(404).json({ error: 'Message not found' });
+    memStore.contactMessages.splice(idx, 1);
+    return res.json({ deletedId: id });
   }
 
   try {
@@ -1082,12 +1315,10 @@ app.delete('/api/admin/messages/:id', requireAdmin, async (req, res) => {
 });
 
 app.get('/api/admin/messages/export', requireAdmin, async (_req, res) => {
-  if (!db) return res.status(503).json({ error: 'Database unavailable' });
   try {
-    const rows = await db
-      .select()
-      .from(contactMessages)
-      .orderBy(desc(contactMessages.createdAt));
+    const rows = db
+      ? await db.select().from(contactMessages).orderBy(desc(contactMessages.createdAt))
+      : memStore.contactMessages;
     const buffer = await buildContactMessagesWorkbook(rows);
 
     res.setHeader(

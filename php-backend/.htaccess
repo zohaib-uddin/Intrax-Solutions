@@ -1,0 +1,47 @@
+Options -Indexes
+DirectoryIndex index.html index.php
+
+# Block direct web access to .env, SQL dumps, logs, and config files
+<FilesMatch "^(\.env(\..*)?|.*\.sql|.*\.log|composer\.(json|lock)|package(-lock)?\.json)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+
+  <Files "sw.js">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+    Header set Pragma "no-cache"
+    Header set Expires "0"
+  </Files>
+</IfModule>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Pass Authorization header through Apache/LiteSpeed FastCGI to PHP
+  RewriteCond %{HTTP:Authorization} ^(.*)
+  RewriteRule .* - [E=HTTP_AUTHORIZATION:%1]
+
+  # Block direct HTTP access to internal PHP modules
+  RewriteRule ^api/(config|db|auth|xlsx|seed_data)\.php$ - [F,L]
+
+  # Route all /api/* endpoints to PHP front controller
+  RewriteRule ^api(?:/(.*))?$ api/index.php [QSA,L]
+
+  # Serve existing files and directories directly
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # React Router SPA fallback
+  RewriteRule ^ index.html [L]
+</IfModule>

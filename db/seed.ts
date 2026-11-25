@@ -16,7 +16,7 @@ const SEED_IMAGES = {
   showcase: '/images/brand_portfolio_showcase.jpg',
 };
 
-const INITIAL_CASE_STUDIES = [
+export const INITIAL_CASE_STUDIES = [
   {
     code: '01',
     storyLabel: 'Success Story 01',
@@ -274,7 +274,7 @@ const INITIAL_CASE_STUDIES = [
   },
 ];
 
-const INITIAL_PORTFOLIOS = [
+export const INITIAL_PORTFOLIOS = [
   {
     name: 'Hastamuerte',
     description: 'Urban streetwear fashion store',
@@ -432,7 +432,7 @@ const INITIAL_PORTFOLIOS = [
   },
 ];
 
-const INITIAL_TESTIMONIALS = [
+export const INITIAL_TESTIMONIALS = [
   {
     name: 'Ali Raza',
     role: 'Founder',

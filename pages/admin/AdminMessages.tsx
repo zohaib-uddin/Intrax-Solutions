@@ -62,7 +62,7 @@ export const AdminMessages: React.FC = () => {
             Messages ({messages.length})
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            Every contact form submission is stored in Neon PostgreSQL and archived to Excel (.xlsx).
+            Every contact form submission is stored in the database and exportable to Excel (.xlsx).
           </p>
         </div>
 

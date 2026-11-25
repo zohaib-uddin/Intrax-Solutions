@@ -163,7 +163,7 @@ export const AdminDashboard: React.FC = () => {
           <div>
             <h2 className="text-xl font-display font-bold text-white">Recent Contact Inquiries</h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              Latest submissions saved to PostgreSQL &amp; Excel log
+              Latest submissions saved to the database &amp; Excel log
             </p>
           </div>
           <Link

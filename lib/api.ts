@@ -191,11 +191,14 @@ export async function downloadMessagesExcel(token?: string | null): Promise<void
   if (!res.ok) {
     throw new Error('Failed to export messages Excel file');
   }
+  const disposition = res.headers.get('Content-Disposition') || '';
+  const match = disposition.match(/filename="?([^"]+)"?/i);
+  const filename = match?.[1] || 'intrax-solutions-messages.xlsx';
   const blob = await res.blob();
   const objectUrl = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = objectUrl;
-  a.download = 'intrax-solutions-messages.xlsx';
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
