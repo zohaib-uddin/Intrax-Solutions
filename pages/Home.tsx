@@ -471,13 +471,13 @@ export const Home: React.FC = () => {
             </p>
           </div>
 
-          <div className="max-w-2xl mx-auto text-center">
-            <CEOImageEffect
-              src={VISIONARY_DATA.image}
-              alt={VISIONARY_DATA.name}
-              name={VISIONARY_DATA.name}
-              role={VISIONARY_DATA.role}
-            />
+          <div className=" relative overflow-hidden rounded-[28px] [&_img]:!p-3 [&_img]:!object-cover [&_img]:!object-center">
+                         <CEOImageEffect
+                           src={VISIONARY_DATA.image}
+                           alt={VISIONARY_DATA.name}
+                           name={VISIONARY_DATA.name}
+                           role={VISIONARY_DATA.role}
+                         />
 
             <div className="mt-12 bg-white border border-[#E3EAF3] hover:border-[#086CE8]/60 rounded-3xl p-8 text-left shadow-[0_20px_50px_rgba(15,23,42,0.06)] transition-all">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-5 mb-5 border-b border-[#E3EAF3]">

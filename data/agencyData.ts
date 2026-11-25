@@ -1,8 +1,8 @@
-import faizanCeoImg from '../src/assets/images/faizan_ali_ceo_1795276382333.jpg';
-import analyticsDashboardImg from '../src/assets/images/agency_analytics_dashboard_1795276381585.jpg';
-import caseStudyRevenueImg from '../src/assets/images/case_study_revenue_chart_1795276382615.jpg';
-import caseStudyRoasImg from '../src/assets/images/case_study_meta_roas_1795276382268.jpg';
-import brandPortfolioImg from '../src/assets/images/brand_portfolio_showcase_1795276383114.jpg';
+import faizanCeoImg from '../src/assets/faizi.png';
+import analyticsDashboardImg from '../src/assets/results.webp';
+import caseStudyRevenueImg from '../src/assets/images.jfif';
+import caseStudyRoasImg from '../src/assets/images1.jfif';
+import brandPortfolioImg from '../src/assets/images2.jfif';
 
 export const AGENCY_ASSETS = {
   faizanCeo: faizanCeoImg,

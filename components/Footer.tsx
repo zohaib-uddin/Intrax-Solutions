@@ -195,9 +195,6 @@ export const Footer: React.FC = () => {
               <Link to="/terms-conditions" className="hover:text-[#086CE8] transition-colors">
                 Terms
               </Link>
-              <Link to="/admin" className="hover:text-[#086CE8] transition-colors text-slate-400">
-                Admin Portal
-              </Link>
             </div>
           </div>
         </div>

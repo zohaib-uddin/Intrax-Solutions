@@ -1,7 +1,7 @@
-import analyticsImg from './src/assets/images/agency_analytics_dashboard_1795276381585.jpg';
-import revenueImg from './src/assets/images/case_study_revenue_chart_1795276382615.jpg';
-import roasImg from './src/assets/images/case_study_meta_roas_1795276382268.jpg';
-import showcaseImg from './src/assets/images/brand_portfolio_showcase_1795276383114.jpg';
+import analyticsImg from './src/assets/results.webp';
+import revenueImg from './src/assets/images.jfif';
+import roasImg from './src/assets/images1.jfif';
+import showcaseImg from './src/assets/images2.jfif';
 
 export const PORTFOLIO_BRANDS = [
   {

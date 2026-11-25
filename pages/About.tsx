@@ -265,39 +265,61 @@ export const About: React.FC = () => {
           </div>
         </div>
 
-        <div className="max-w-4xl mx-auto px-4 relative z-10">
+      
+<div className="max-w-4xl mx-auto px-4 relative z-10">
           <div className="text-center mb-14">
             <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#086CE8] block mb-3">
               Leadership
             </span>
+
             <h2 className="text-4xl sm:text-6xl font-display font-extrabold text-[#0F172A] leading-tight mb-3">
               Meet the <span className="text-[#086CE8]">Visionary</span>
             </h2>
+
             <p className="text-[#64748B] font-bold text-sm sm:text-base uppercase tracking-widest">
               The Mind Behind Intrax Solutions&apos; Success
             </p>
           </div>
 
           <div className="max-w-2xl mx-auto">
-            <CEOImageEffect
-              src={VISIONARY_DATA.image}
-              alt={VISIONARY_DATA.name}
-              name={VISIONARY_DATA.name}
-              role={VISIONARY_DATA.role}
-            />
-            <div className="mt-12 bg-white border border-[#E3EAF3] hover:border-[#086CE8]/60 rounded-3xl p-8 shadow-[0_20px_50px_rgba(15,23,42,0.06)] transition-all">
-              <h3 className="text-3xl font-display font-bold text-[#0F172A]">{VISIONARY_DATA.name}</h3>
+            {/* CEO image card */}
+            <div className="w-full flex justify-center items-start">
+              <div className="w-full max-w-[580px] relative overflow-hidden rounded-[28px] [&_img]:!p-3 [&_img]:!object-cover [&_img]:!object-center">
+                <CEOImageEffect
+                  src={VISIONARY_DATA.image}
+                  alt={VISIONARY_DATA.name}
+                  name={VISIONARY_DATA.name}
+                  role={VISIONARY_DATA.role}
+                />
+              </div>
+            </div>
+
+            {/* CEO information card - small gap below image */}
+            <div className="mt-3 bg-white border border-[#E3EAF3] hover:border-[#086CE8]/60 rounded-3xl p-8 shadow-[0_20px_50px_rgba(15,23,42,0.06)] transition-all">
+              <h3 className="text-3xl font-display font-bold text-[#0F172A]">
+                {VISIONARY_DATA.name}
+              </h3>
+
               <p className="text-[#086CE8] font-bold text-xs uppercase tracking-widest mt-1 mb-5">
                 {VISIONARY_DATA.role} · {VISIONARY_DATA.company}
               </p>
-              <p className="text-[#475569] leading-relaxed text-base mb-8">{VISIONARY_DATA.shortBio}</p>
+
+              <p className="text-[#475569] leading-relaxed text-base mb-8">
+                {VISIONARY_DATA.shortBio}
+              </p>
+
               <div className="flex flex-wrap items-center justify-center gap-4">
-                <a href={VISIONARY_DATA.whatsappUrl} target="_blank" rel="noopener noreferrer">
+                <a
+                  href={VISIONARY_DATA.whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   <Button variant="black" size="md">
                     <MessageCircle size={18} className="mr-2" />
                     <span>Contact Us on WhatsApp</span>
                   </Button>
                 </a>
+
                 <Link to="/visionary">
                   <Button variant="outline" size="md">
                     <span>View Full Profile</span>
@@ -308,6 +330,7 @@ export const About: React.FC = () => {
             </div>
           </div>
         </div>
+
       </section>
 
       {/* 7. Core Domains */}
