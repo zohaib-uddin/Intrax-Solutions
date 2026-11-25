@@ -1,0 +1,18 @@
+Options -Indexes
+
+<FilesMatch "^(db|env|helpers)\.php$|\.(sql|sqlite3?|db|json)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTP:Authorization} ^(.*)
+  RewriteRule .* - [E=HTTP_AUTHORIZATION:%1]
+  RewriteRule ^(data|routes)(?:/.*)?$ - [F,L]
+</IfModule>
