@@ -15,17 +15,17 @@ export const Button: React.FC<ButtonProps> = ({
   ...props
 }) => {
   const baseStyles =
-    'inline-flex items-center justify-center rounded-xl font-display font-bold whitespace-nowrap transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-[#086CE8] focus:ring-offset-2 focus:ring-offset-[#080D18] disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98] tracking-wide cursor-pointer';
+    'inline-flex items-center justify-center rounded-xl font-display font-bold whitespace-nowrap transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-[#086CE8] focus:ring-offset-2 focus:ring-offset-white disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98] tracking-wide cursor-pointer';
 
   const variants = {
     primary:
-      'bg-[#086CE8] text-white border border-[#086CE8] hover:bg-[#0B8FF3] hover:border-[#0B8FF3] shadow-[0_6px_24px_rgba(8,108,232,0.32)] hover:shadow-[0_8px_28px_rgba(11,143,243,0.45)]',
+      'bg-[#086CE8] text-white border border-[#086CE8] hover:bg-[#0B8FF3] hover:border-[#0B8FF3] shadow-[0_8px_24px_rgba(8,108,232,0.28)] hover:shadow-[0_12px_28px_rgba(8,108,232,0.38)]',
     secondary:
-      'bg-transparent text-white border border-[#086CE8] hover:bg-[#086CE8]/15 hover:border-[#0B8FF3] shadow-sm',
+      'bg-white text-[#0F172A] border border-slate-300 hover:border-[#086CE8] hover:text-[#086CE8] shadow-sm',
     outline:
-      'bg-white text-[#10213B] border border-[#086CE8] hover:bg-[#086CE8] hover:text-white shadow-sm',
+      'bg-transparent text-[#086CE8] border border-[#086CE8] hover:bg-[#086CE8] hover:text-white shadow-sm',
     black:
-      'bg-[#111C2E] text-white border border-[#25344B] hover:bg-[#17243A] hover:border-[#086CE8] shadow-[0_6px_20px_rgba(8,13,24,0.35)] hover:shadow-[0_8px_24px_rgba(8,108,232,0.28)]',
+      'bg-[#0F172A] text-white border border-[#0F172A] hover:bg-[#086CE8] hover:border-[#086CE8] shadow-[0_10px_24px_rgba(15,23,42,0.18)] hover:shadow-[0_12px_28px_rgba(8,108,232,0.28)]',
   };
 
   const sizes = {

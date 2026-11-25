@@ -102,7 +102,7 @@ export async function submitContactMessage(payload: {
 }
 
 export async function fetchAdminStatus(): Promise<{ needsClaim: boolean; envConfigured: boolean }> {
-  const res = await fetch('/api/admin/status');
+  const res = await fetch('/api/admin/status', { credentials: 'include' });
   return parseJson(res);
 }
 
@@ -113,7 +113,11 @@ export async function claimFirstAdmin(payload: {
 }): Promise<{ token: string; admin: AdminUserInfo }> {
   const res = await fetch('/api/admin/claim', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest',
+    },
     body: JSON.stringify(payload),
   });
   return parseJson(res);
@@ -125,29 +129,64 @@ export async function loginAdmin(payload: {
 }): Promise<{ token: string; admin: AdminUserInfo }> {
   const res = await fetch('/api/admin/login', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest',
+    },
     body: JSON.stringify(payload),
   });
   return parseJson(res);
 }
 
+export async function fetchCurrentAdmin(): Promise<{ admin: AdminUserInfo }> {
+  const res = await fetch('/api/admin/me', {
+    credentials: 'include',
+    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+  });
+  return parseJson(res);
+}
+
+export async function logoutAdmin(): Promise<void> {
+  const res = await fetch('/api/admin/logout', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+  });
+  await parseJson<{ success: boolean }>(res);
+}
+
 export async function adminFetchJson<T>(
   url: string,
-  token: string,
+  token?: string | null,
   options: RequestInit = {}
 ): Promise<T> {
   const headers = new Headers(options.headers || {});
-  headers.set('Authorization', `Bearer ${token}`);
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+  headers.set('X-Requested-With', 'XMLHttpRequest');
   if (options.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
-  const res = await fetch(url, { ...options, headers });
+  const res = await fetch(url, {
+    ...options,
+    credentials: 'include',
+    headers,
+  });
   return parseJson<T>(res);
 }
 
-export async function downloadMessagesExcel(token: string): Promise<void> {
+export async function downloadMessagesExcel(token?: string | null): Promise<void> {
+  const headers: Record<string, string> = {
+    'X-Requested-With': 'XMLHttpRequest',
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
   const res = await fetch('/api/admin/messages/export', {
-    headers: { Authorization: `Bearer ${token}` },
+    credentials: 'include',
+    headers,
   });
   if (!res.ok) {
     throw new Error('Failed to export messages Excel file');

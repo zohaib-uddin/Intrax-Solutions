@@ -41,7 +41,7 @@ const ScrollToTop = () => {
           if (element) {
             element.scrollIntoView({ behavior: 'smooth' });
           }
-        }, 150);
+        }, 180);
         return;
       }
     }
@@ -52,7 +52,7 @@ const ScrollToTop = () => {
         if (element) {
           element.scrollIntoView({ behavior: 'smooth' });
         }
-      }, 150);
+      }, 180);
       return;
     }
 

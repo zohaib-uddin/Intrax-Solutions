@@ -21,10 +21,17 @@ import { seedDatabaseIfEmpty } from './db/seed';
 dotenv.config();
 
 const app = express();
+app.set('trust proxy', 1);
 const PORT = Number(process.env.PORT || 3000);
 const EXCEL_FILE_PATH = path.join(process.cwd(), 'contact_messages.xlsx');
-const TOKEN_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
-const TOKEN_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
+const TOKEN_SECRET =
+  process.env.SESSION_SECRET ||
+  (process.env.DATABASE_URL
+    ? crypto.createHmac('sha256', 'intrax-admin-session-v1').update(process.env.DATABASE_URL).digest('hex')
+    : crypto.randomBytes(32).toString('hex'));
+const TOKEN_TTL_MS = 1000 * 60 * 60 * 24 * 30; // 30 days until explicit sign-out
+const SESSION_COOKIE_NAME = 'intrax_admin_session';
+const revokedJtis = new Set<string>();
 
 app.use(express.json({ limit: '15mb' }));
 app.use(express.urlencoded({ limit: '15mb', extended: true }));
@@ -58,12 +65,14 @@ interface TokenPayload {
   sub: string;
   email: string;
   name: string;
+  jti: string;
   exp: number;
 }
 
-function signAdminToken(payload: Omit<TokenPayload, 'exp'>): string {
+function signAdminToken(payload: Omit<TokenPayload, 'exp' | 'jti'>): string {
   const fullPayload: TokenPayload = {
     ...payload,
+    jti: crypto.randomUUID(),
     exp: Date.now() + TOKEN_TTL_MS,
   };
   const encoded = Buffer.from(JSON.stringify(fullPayload)).toString('base64url');
@@ -80,10 +89,91 @@ function verifyAdminToken(token: string): TokenPayload | null {
   try {
     const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as TokenPayload;
     if (!parsed.exp || Date.now() > parsed.exp) return null;
+    if (!parsed.jti || revokedJtis.has(parsed.jti)) return null;
     return parsed;
   } catch {
     return null;
   }
+}
+
+function isHttpsRequest(req: Request): boolean {
+  const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+  return req.secure || forwardedProto === 'https' || process.env.NODE_ENV === 'production';
+}
+
+function setSessionCookie(req: Request, res: Response, token: string): void {
+  const maxAgeSeconds = Math.floor(TOKEN_TTL_MS / 1000);
+  const parts = [
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
+    'Path=/',
+    'HttpOnly',
+    `Max-Age=${maxAgeSeconds}`,
+  ];
+  if (isHttpsRequest(req)) {
+    parts.push('SameSite=None', 'Secure', 'Partitioned');
+  } else {
+    parts.push('SameSite=Lax');
+  }
+  res.append('Set-Cookie', parts.join('; '));
+}
+
+function clearSessionCookie(req: Request, res: Response): void {
+  const parts = [
+    `${SESSION_COOKIE_NAME}=`,
+    'Path=/',
+    'HttpOnly',
+    'Max-Age=0',
+    'Expires=Thu, 01 Jan 1970 00:00:00 GMT',
+  ];
+  if (isHttpsRequest(req)) {
+    parts.push('SameSite=None', 'Secure', 'Partitioned');
+  } else {
+    parts.push('SameSite=Lax');
+  }
+  res.append('Set-Cookie', parts.join('; '));
+}
+
+function readSessionCookie(req: Request): string | null {
+  const cookieHeader = typeof req.headers.cookie === 'string' ? req.headers.cookie : '';
+  if (!cookieHeader) return null;
+  for (const segment of cookieHeader.split(';')) {
+    const eqIndex = segment.indexOf('=');
+    if (eqIndex <= 0) continue;
+    const key = segment.slice(0, eqIndex).trim();
+    if (key === SESSION_COOKIE_NAME) {
+      const val = segment.slice(eqIndex + 1).trim();
+      if (!val) return null;
+      try {
+        return decodeURIComponent(val);
+      } catch {
+        return null;
+      }
+    }
+  }
+  return null;
+}
+
+function passesCsrfCheck(req: Request): boolean {
+  const method = req.method.toUpperCase();
+  if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+    return true;
+  }
+  if (req.headers['x-requested-with'] === 'XMLHttpRequest') {
+    return true;
+  }
+  const originHeader = typeof req.headers.origin === 'string' ? req.headers.origin : '';
+  const hostHeader = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+  if (originHeader && hostHeader) {
+    try {
+      const originHost = new URL(originHeader).host;
+      if (originHost === hostHeader) {
+        return true;
+      }
+    } catch {
+      return false;
+    }
+  }
+  return false;
 }
 
 type AuthedRequest = express.Request & {
@@ -92,14 +182,27 @@ type AuthedRequest = express.Request & {
 
 function requireAdmin(req: AuthedRequest, res: Response, next: NextFunction) {
   const authHeader = typeof req.headers.authorization === 'string' ? req.headers.authorization : '';
-  if (!authHeader.startsWith('Bearer ')) {
+  const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  const cookieToken = readSessionCookie(req);
+  const token = bearerToken || cookieToken || '';
+  const usedCookieAuth = !bearerToken && Boolean(cookieToken);
+
+  if (!token) {
     return res.status(401).json({ error: 'Authentication required' });
   }
-  const token = authHeader.slice(7).trim();
+
+  if (usedCookieAuth && !passesCsrfCheck(req)) {
+    return res.status(403).json({ error: 'Forbidden: CSRF verification failed' });
+  }
+
   const decoded = verifyAdminToken(token);
   if (!decoded) {
+    if (cookieToken) {
+      clearSessionCookie(req, res);
+    }
     return res.status(401).json({ error: 'Invalid or expired session' });
   }
+
   req.admin = decoded;
   return next();
 }
@@ -438,6 +541,7 @@ app.post('/api/admin/claim', async (req, res) => {
       name: created.name,
     });
 
+    setSessionCookie(req, res, token);
     return res.status(201).json({
       token,
       admin: { id: created.id, name: created.name, email: created.email },
@@ -469,6 +573,7 @@ app.post('/api/admin/login', async (req, res) => {
           email,
           name: 'Intrax Solutions Admin',
         });
+        setSessionCookie(req, res, token);
         return res.json({
           token,
           admin: { id: 0, name: 'Intrax Solutions Admin', email },
@@ -493,6 +598,7 @@ app.post('/api/admin/login', async (req, res) => {
       name: admin.name,
     });
 
+    setSessionCookie(req, res, token);
     return res.json({
       token,
       admin: { id: admin.id, name: admin.name, email: admin.email },
@@ -503,8 +609,36 @@ app.post('/api/admin/login', async (req, res) => {
   }
 });
 
+app.post('/api/admin/logout', (req, res) => {
+  const authHeader = typeof req.headers.authorization === 'string' ? req.headers.authorization : '';
+  const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  const cookieToken = readSessionCookie(req);
+
+  if (!bearerToken && cookieToken && !passesCsrfCheck(req)) {
+    return res.status(403).json({ error: 'Forbidden: CSRF verification failed' });
+  }
+
+  for (const candidate of [bearerToken, cookieToken]) {
+    if (!candidate) continue;
+    const decoded = verifyAdminToken(candidate);
+    if (decoded?.jti) {
+      revokedJtis.add(decoded.jti);
+    }
+  }
+
+  clearSessionCookie(req, res);
+  return res.json({ success: true });
+});
+
 app.get('/api/admin/me', requireAdmin, (req: AuthedRequest, res) => {
-  return res.json({ admin: req.admin });
+  const adminPayload = req.admin!;
+  return res.json({
+    admin: {
+      id: Number(adminPayload.sub) || 0,
+      name: adminPayload.name,
+      email: adminPayload.email,
+    },
+  });
 });
 
 // ---------------- Admin Dashboard Stats ----------------

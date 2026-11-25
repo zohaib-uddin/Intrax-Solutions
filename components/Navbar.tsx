@@ -35,7 +35,7 @@ export const Navbar: React.FC = () => {
         }
       })
       .catch(() => {
-        // Fallback to initial brand list seamlessly
+        // Keep initial brand list on failure
       });
     return () => {
       active = false;
@@ -51,7 +51,7 @@ export const Navbar: React.FC = () => {
     { name: 'Home', path: '/' },
     {
       name: 'Portfolio',
-      path: '/case-studies#portfolio',
+      path: '/portfolio',
       dropdown: [
         {
           name: 'Case Studies',
@@ -59,10 +59,10 @@ export const Navbar: React.FC = () => {
         },
         {
           name: 'Performance Marketing',
-          path: '/case-studies#portfolio',
+          path: '/portfolio',
           subDropdown: portfolioBrands.map((brand) => ({
             name: brand.name,
-            path: `/case-studies#${brand.slug}`,
+            path: `/portfolio/${brand.slug}`,
           })),
         },
       ],
@@ -85,12 +85,11 @@ export const Navbar: React.FC = () => {
   };
 
   const isPathActive = (path: string) => {
-    const cleanPath = path.split('#')[0];
-    if (cleanPath === '/') return location.pathname === '/';
+    if (path === '/') return location.pathname === '/';
     return (
-      location.pathname === cleanPath ||
-      location.pathname.startsWith(`${cleanPath}/`) ||
-      (cleanPath === '/case-studies' && location.pathname.startsWith('/portfolio'))
+      location.pathname === path ||
+      location.pathname.startsWith(`${path}/`) ||
+      (path === '/portfolio' && location.pathname.startsWith('/case-studies'))
     );
   };
 
@@ -98,18 +97,18 @@ export const Navbar: React.FC = () => {
     <nav
       className={`fixed w-full z-50 transition-all duration-300 border-b ${
         scrolled
-          ? 'bg-[#080D18]/98 backdrop-blur-md border-[#25344B] shadow-[0_10px_30px_rgba(0,0,0,0.45)] py-3.5'
-          : 'bg-[#080D18]/90 backdrop-blur-md border-[#25344B]/70 py-4.5'
+          ? 'bg-white/98 backdrop-blur-md border-slate-200 shadow-[0_8px_28px_rgba(15,23,42,0.06)] py-3'
+          : 'bg-white/95 backdrop-blur-md border-slate-200/70 py-4'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center gap-4">
+      <div className="w-full px-4 sm:px-6 lg:px-10">
+        <div className="flex justify-between items-center gap-4 sm:gap-8">
           <Link to="/" className="shrink-0 group focus:outline-none">
-            <BrandLogo variant="dark" size="md" />
+            <BrandLogo variant="light" size="md" />
           </Link>
 
           {/* Desktop Nav */}
-          <div className="hidden lg:flex items-center space-x-7 ml-auto">
+          <div className="hidden lg:flex items-center space-x-8 ml-auto">
             {navLinks.map((link) => {
               const active = isPathActive(link.path);
               return (
@@ -118,8 +117,8 @@ export const Navbar: React.FC = () => {
                     <>
                       <Link
                         to={link.path}
-                        className={`flex items-center gap-1.5 text-sm font-semibold tracking-wide whitespace-nowrap transition-colors duration-200 relative py-1 ${
-                          active ? 'text-[#0B8FF3]' : 'text-slate-200 hover:text-[#0B8FF3]'
+                        className={`flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider whitespace-nowrap transition-colors duration-200 relative py-1 ${
+                          active ? 'text-[#086CE8]' : 'text-[#0F172A] hover:text-[#086CE8]'
                         }`}
                       >
                         <span>{link.name}</span>
@@ -136,12 +135,12 @@ export const Navbar: React.FC = () => {
 
                       {/* Dropdown Menu */}
                       <div className="absolute top-full right-0 pt-3 w-64 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 transform translate-y-2 group-hover:translate-y-0 z-50">
-                        <div className="bg-[#111C2E] rounded-xl shadow-2xl border border-[#25344B] py-2">
+                        <div className="bg-white rounded-xl shadow-[0_18px_45px_rgba(15,23,42,0.12)] border border-slate-200 py-2">
                           {link.dropdown.map((dropItem: any) => (
                             <div key={dropItem.name} className="relative group/sub">
                               <Link
                                 to={dropItem.path}
-                                className="flex items-center justify-between px-5 py-2.5 text-sm font-semibold text-slate-200 hover:bg-[#17243A] hover:text-[#0B8FF3] transition-colors"
+                                className="flex items-center justify-between px-5 py-2.5 text-sm font-semibold text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#086CE8] transition-colors"
                               >
                                 <span>{dropItem.name}</span>
                                 {dropItem.subDropdown && <ChevronRight size={14} />}
@@ -150,15 +149,15 @@ export const Navbar: React.FC = () => {
                               {dropItem.subDropdown && (
                                 <div className="absolute right-full top-0 w-64 opacity-0 group-hover/sub:opacity-100 transition-all duration-200 z-[100] pointer-events-none group-hover/sub:pointer-events-auto">
                                   <div className="pr-2">
-                                    <div className="bg-[#111C2E] rounded-xl shadow-2xl border border-[#25344B] py-2 max-h-[75vh] overflow-y-auto custom-scrollbar">
-                                      <div className="px-5 py-2 text-[11px] font-bold uppercase tracking-wider text-[#0B8FF3] border-b border-[#25344B] mb-1">
+                                    <div className="bg-white rounded-xl shadow-[0_18px_45px_rgba(15,23,42,0.12)] border border-slate-200 py-2 max-h-[75vh] overflow-y-auto custom-scrollbar">
+                                      <div className="px-5 py-2 text-[11px] font-bold uppercase tracking-wider text-[#086CE8] border-b border-slate-100 mb-1">
                                         Client Portfolio
                                       </div>
                                       {dropItem.subDropdown.map((subItem: any) => (
                                         <Link
                                           key={subItem.path}
                                           to={subItem.path}
-                                          className="block px-5 py-2 text-xs font-semibold text-slate-300 hover:bg-[#17243A] hover:text-white transition-colors border-l-2 border-transparent hover:border-[#086CE8]"
+                                          className="block px-5 py-2 text-xs font-semibold text-slate-600 hover:bg-[#F0F6FF] hover:text-[#086CE8] transition-colors"
                                         >
                                           {subItem.name}
                                         </Link>
@@ -175,8 +174,8 @@ export const Navbar: React.FC = () => {
                   ) : (
                     <Link
                       to={link.path}
-                      className={`text-sm font-semibold tracking-wide whitespace-nowrap transition-colors duration-200 relative py-1 ${
-                        active ? 'text-[#0B8FF3]' : 'text-slate-200 hover:text-[#0B8FF3]'
+                      className={`text-xs font-extrabold uppercase tracking-wider whitespace-nowrap transition-colors duration-200 relative py-1 ${
+                        active ? 'text-[#086CE8]' : 'text-[#0F172A] hover:text-[#086CE8]'
                       }`}
                     >
                       <span>{link.name}</span>
@@ -191,8 +190,8 @@ export const Navbar: React.FC = () => {
               );
             })}
 
-            <Link to="/contact" className="shrink-0 pl-2">
-              <Button size="sm" variant="primary">
+            <Link to="/contact" className="shrink-0 pl-1">
+              <Button size="sm" variant="black" className="rounded-full px-6">
                 Get In Touch
               </Button>
             </Link>
@@ -203,10 +202,10 @@ export const Navbar: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsOpen(!isOpen)}
-              className="p-2 rounded-lg bg-[#111C2E] border border-[#25344B] text-white hover:border-[#086CE8] transition-colors"
+              className="p-2 rounded-lg bg-[#F8FAFC] border border-slate-200 text-[#0F172A] hover:border-[#086CE8] transition-colors"
               aria-label={isOpen ? 'Close menu' : 'Open menu'}
             >
-              {isOpen ? <X size={22} className="text-[#0B8FF3]" /> : <Menu size={22} className="text-[#0B8FF3]" />}
+              {isOpen ? <X size={22} className="text-[#086CE8]" /> : <Menu size={22} className="text-[#086CE8]" />}
             </button>
           </div>
         </div>
@@ -214,7 +213,7 @@ export const Navbar: React.FC = () => {
 
       {/* Mobile Nav Drawer */}
       <div
-        className={`lg:hidden absolute top-full left-0 w-full bg-[#0D1524] border-b border-[#25344B] shadow-2xl transition-all duration-300 origin-top overflow-hidden ${
+        className={`lg:hidden absolute top-full left-0 w-full bg-white border-b border-slate-200 shadow-2xl transition-all duration-300 origin-top overflow-hidden ${
           isOpen ? 'max-h-[82vh] opacity-100' : 'max-h-0 opacity-0 pointer-events-none'
         }`}
       >
@@ -226,13 +225,13 @@ export const Navbar: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleMobileDropdownClick(link.name)}
-                    className="flex items-center justify-between w-full px-4 py-3 rounded-xl text-base font-semibold text-white hover:text-[#0B8FF3] hover:bg-[#111C2E] transition-colors"
+                    className="flex items-center justify-between w-full px-4 py-3 rounded-xl text-base font-semibold text-[#0F172A] hover:text-[#086CE8] hover:bg-[#F8FAFC] transition-colors"
                   >
                     <span>{link.name}</span>
                     <ChevronDown
                       size={18}
                       className={`transform transition-transform ${
-                        activeMobileDropdown === link.name ? 'rotate-180 text-[#0B8FF3]' : ''
+                        activeMobileDropdown === link.name ? 'rotate-180 text-[#086CE8]' : ''
                       }`}
                     />
                   </button>
@@ -245,17 +244,17 @@ export const Navbar: React.FC = () => {
                       <div key={dropItem.name}>
                         <Link
                           to={dropItem.path}
-                          className="block px-4 py-2 rounded-lg text-sm font-semibold text-slate-300 hover:text-white hover:bg-[#17243A]"
+                          className="block px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:text-[#086CE8] hover:bg-[#F8FAFC]"
                         >
                           {dropItem.name}
                         </Link>
                         {dropItem.subDropdown && (
-                          <div className="pl-3 mt-1 space-y-1 border-l border-[#25344B] ml-4">
+                          <div className="pl-3 mt-1 space-y-1 border-l border-slate-200 ml-4">
                             {dropItem.subDropdown.map((subItem: any) => (
                               <Link
                                 key={subItem.path}
                                 to={subItem.path}
-                                className="block px-3 py-1.5 text-xs font-medium text-slate-400 hover:text-[#0B8FF3] rounded-lg transition-colors"
+                                className="block px-3 py-1.5 text-xs font-medium text-slate-500 hover:text-[#086CE8] rounded-lg transition-colors"
                               >
                                 {subItem.name}
                               </Link>
@@ -269,7 +268,7 @@ export const Navbar: React.FC = () => {
               ) : (
                 <Link
                   to={link.path}
-                  className="block px-4 py-3 rounded-xl text-base font-semibold text-white hover:text-[#0B8FF3] hover:bg-[#111C2E] transition-colors"
+                  className="block px-4 py-3 rounded-xl text-base font-semibold text-[#0F172A] hover:text-[#086CE8] hover:bg-[#F8FAFC] transition-colors"
                 >
                   {link.name}
                 </Link>
@@ -279,7 +278,7 @@ export const Navbar: React.FC = () => {
 
           <div className="pt-4 px-2">
             <Link to="/contact" className="block w-full">
-              <Button fullWidth variant="primary">
+              <Button fullWidth variant="black" className="rounded-full">
                 Get In Touch
               </Button>
             </Link>

@@ -1,6 +1,13 @@
-import { count } from 'drizzle-orm';
+import crypto from 'node:crypto';
+import { count, eq } from 'drizzle-orm';
 import { db } from './index';
-import { caseStudies, portfolios, testimonials } from './schema';
+import { adminUsers, caseStudies, portfolios, testimonials } from './schema';
+
+function hashPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `${salt}:${derived}`;
+}
 
 const SEED_IMAGES = {
   analytics: '/images/agency_analytics_dashboard.jpg',
@@ -572,5 +579,25 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
   if (tCount === 0) {
     await db.insert(testimonials).values(INITIAL_TESTIMONIALS);
     console.log(`[Neon Seed] Seeded ${INITIAL_TESTIMONIALS.length} testimonials.`);
+  }
+
+  const defaultAdminEmail = 'admin@intrexsolutions.com';
+  const defaultAdminPassword = (process.env.SEED_ADMIN_PASSWORD || 'IntraxAdmin@2026').trim();
+  const existingAdmin = await db
+    .select({ id: adminUsers.id })
+    .from(adminUsers)
+    .where(eq(adminUsers.email, defaultAdminEmail))
+    .limit(1);
+
+  if (existingAdmin.length === 0) {
+    await db
+      .insert(adminUsers)
+      .values({
+        name: 'Faizan Ali',
+        email: defaultAdminEmail,
+        passwordHash: hashPassword(defaultAdminPassword),
+      })
+      .onConflictDoNothing();
+    console.log(`[Neon Seed] Seeded admin account (${defaultAdminEmail}).`);
   }
 }

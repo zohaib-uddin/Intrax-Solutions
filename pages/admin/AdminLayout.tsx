@@ -18,7 +18,7 @@ import { useAdminAuth } from '../../context/AdminAuthContext';
 import { BrandLogo } from '../../components/BrandLogo';
 
 export const AdminLayout: React.FC = () => {
-  const { isAuthenticated, admin, logout } = useAdminAuth();
+  const { isAuthenticated, isLoading, admin, logout } = useAdminAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -28,6 +28,17 @@ export const AdminLayout: React.FC = () => {
     portfolios: true,
     reviews: true,
   });
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-[#080D18] text-white flex flex-col items-center justify-center gap-4">
+        <div className="w-9 h-9 border-2 border-[#086CE8]/30 border-t-[#0B8FF3] rounded-full animate-spin" />
+        <p className="text-xs font-bold uppercase tracking-widest text-slate-400">
+          Restoring Admin Session...
+        </p>
+      </div>
+    );
+  }
 
   if (!isAuthenticated) {
     return <Navigate to="/admin/login" replace />;
@@ -39,9 +50,9 @@ export const AdminLayout: React.FC = () => {
 
   const isExact = (path: string) => location.pathname === path;
 
-  const handleLogout = () => {
-    logout();
-    navigate('/admin/login');
+  const handleLogout = async () => {
+    await logout();
+    navigate('/admin/login', { replace: true });
   };
 
   const sidebarContent = (

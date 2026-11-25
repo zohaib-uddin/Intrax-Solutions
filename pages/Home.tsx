@@ -6,8 +6,8 @@ import { CalendlyEmbed } from '../components/CalendlyEmbed';
 import { BrandLogo } from '../components/BrandLogo';
 import { AnimatedSectionBg } from '../components/AnimatedSectionBg';
 import { CaseStudyModal } from '../components/CaseStudyModal';
-import { CASE_STUDIES, TESTIMONIALS, VISIONARY_DATA } from '../data/agencyData';
-import { PORTFOLIO_BRANDS } from '../portfolioData';
+import { BrandLogoLoaderStage, ProtectedLogoImage } from '../components/ProtectedLogoImage';
+import { VISIONARY_DATA } from '../data/agencyData';
 import {
   fetchCaseStudies,
   fetchTestimonials,
@@ -26,7 +26,6 @@ import {
   ArrowRight,
   Zap,
   Target,
-  Award,
   Settings,
   Briefcase,
   Layers,
@@ -56,11 +55,10 @@ export const Home: React.FC = () => {
   const [expandedServices, setExpandedServices] = useState<Record<string, boolean>>({});
   const [activeCaseStudyIndex, setActiveCaseStudyIndex] = useState<number | null>(null);
 
-  const [testimonialsList, setTestimonialsList] = useState<TestimonialRecord[]>(TESTIMONIALS);
-  const [caseStudiesList, setCaseStudiesList] = useState<CaseStudyRecord[]>(
-    CASE_STUDIES.map((cs) => ({ ...cs, code: cs.id }))
-  );
-  const [brands, setBrands] = useState<string[]>(PORTFOLIO_BRANDS.map((b) => b.name));
+  const [testimonialsList, setTestimonialsList] = useState<TestimonialRecord[]>([]);
+  const [caseStudiesList, setCaseStudiesList] = useState<CaseStudyRecord[]>([]);
+  const [brands, setBrands] = useState<string[]>([]);
+  const [loadingDynamicData, setLoadingDynamicData] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -68,12 +66,16 @@ export const Home: React.FC = () => {
       fetchTestimonials().catch(() => null),
       fetchCaseStudies().catch(() => null),
       fetchPortfolios().catch(() => null),
-    ]).then(([tRows, csRows, pfRows]) => {
-      if (!active) return;
-      if (tRows && tRows.length > 0) setTestimonialsList(tRows);
-      if (csRows && csRows.length > 0) setCaseStudiesList(csRows);
-      if (pfRows && pfRows.length > 0) setBrands(pfRows.map((p) => p.name));
-    });
+    ])
+      .then(([tRows, csRows, pfRows]) => {
+        if (!active) return;
+        if (tRows && tRows.length > 0) setTestimonialsList(tRows);
+        if (csRows && csRows.length > 0) setCaseStudiesList(csRows);
+        if (pfRows && pfRows.length > 0) setBrands(pfRows.map((p) => p.name));
+      })
+      .finally(() => {
+        if (active) setLoadingDynamicData(false);
+      });
     return () => {
       active = false;
     };
@@ -117,101 +119,69 @@ export const Home: React.FC = () => {
           title: 'Snapchat Ads',
           desc: 'Full-screen mobile story placements targeting impulse and Gen-Z commerce buyers.',
         },
-        {
-          title: 'YouTube Ads',
-          desc: 'High-retention in-stream and discovery video campaigns capturing high-intent audiences.',
-        },
       ],
     },
     {
-      id: 'wordpress',
-      title: 'WordPress Websites & Shopify Stores',
+      id: 'shopify-cro-wordpress',
+      title: 'Shopify CRO & WordPress',
       icon: Globe,
-      desc: 'Fast, conversion-engineered WordPress platforms and Shopify storefronts built with clean code, intuitive merchandising, and frictionless checkout flows for higher average order values.',
+      desc: 'Fast, conversion-engineered Shopify storefronts and WordPress websites built to turn existing traffic into higher checkout completions, bigger cart sizes, and stronger average order values.',
       offerings: [
         {
-          title: 'Custom UI/UX & Responsive Design',
-          desc: 'Bespoke storefronts calibrated for desktop speed and mobile-first buyer conversion.',
+          title: 'Shopify Conversion Rate Optimization',
+          desc: 'High-converting product pages, sticky cart drawers, trust architecture, and frictionless checkout flows.',
         },
         {
-          title: 'Conversion & Checkout Optimization',
-          desc: 'Streamlined cart drawers, trust architecture, and one-click wallet checkouts.',
+          title: 'Custom WordPress Development',
+          desc: 'Clean, responsive WordPress builds tailored for brand authority, lead capture, and sub-second speed.',
         },
         {
-          title: 'CRM, ERP & Payment Integrations',
-          desc: 'Seamless webhook pipelines, inventory sync, and automated subscription workflows.',
+          title: 'Checkout, Bundle & AOV Upgrades',
+          desc: 'Quantity breaks, one-click upsells, and streamlined mobile purchase funnels built to lift revenue per visitor.',
         },
         {
           title: 'Speed & Core Web Vitals',
-          desc: 'Lightweight liquid/theme builds engineered for sub-second loading and higher rankings.',
+          desc: 'Lightweight theme engineering and script optimization for instant mobile loading across every device.',
         },
       ],
     },
     {
-      id: 'whitelabel',
-      title: 'Shopify Whitelabel Stores',
+      id: 'ai-ugc-ads',
+      title: 'AI UGC Ads',
+      icon: Video,
+      desc: 'Scale direct-response video production without creator bottlenecks. We engineer ultra-realistic AI UGC ad variations, scroll-stopping hooks, and multilingual creatives built for rapid social testing.',
+      offerings: [
+        {
+          title: 'AI Creator Hook Variations',
+          desc: 'Dozens of visual and spoken opening hooks tested rapidly to maximize 3-second thumbstop rates.',
+        },
+        {
+          title: 'Direct-Response Video Scripts',
+          desc: 'Problem-agitate-solve product storytelling formatted natively for Meta Reels, TikTok, and Snapchat.',
+        },
+        {
+          title: 'Multilingual Ad Localization',
+          desc: 'Launch winning UGC concepts across international English, European, and regional markets in days.',
+        },
+      ],
+    },
+    {
+      id: 'ecommerce',
+      title: 'E-Commerce',
       icon: ShoppingCart,
-      desc: 'Launch a market-ready e-commerce brand without technical delays. We deliver turnkey custom-branded Shopify whitelabel storefronts ready to scale paid acquisition from day one.',
+      desc: 'Complete end-to-end e-commerce growth infrastructure—combining offer positioning, catalog merchandising, retention email flows, and multi-channel scaling built around real unit economics.',
       offerings: [
         {
-          title: 'Bespoke Storefront Branding',
-          desc: 'Tailored visual systems, custom typography, and niche-specific product storytelling.',
+          title: 'Storefront Scaling Architecture',
+          desc: 'Product page clarity, offer structuring, and merchandising built specifically for cold paid traffic.',
         },
         {
-          title: 'Complete Catalog & Bundle Setup',
-          desc: 'Structured product pages, persuasive copy, variant mapping, and high-AOV upsell flows.',
+          title: 'Lifecycle & Retention Flows',
+          desc: 'Automated abandoned cart recovery, post-purchase upsells, and repeat-buyer campaigns to boost LTV.',
         },
         {
-          title: 'Mobile-First Purchase Flow',
-          desc: 'Frictionless mobile navigation and express payment gateways ready for immediate traffic.',
-        },
-      ],
-    },
-    {
-      id: 'seo',
-      title: 'Search Engine Optimization (SEO)',
-      icon: Target,
-      desc: 'Capture compounding high-intent organic traffic with technical crawl architecture, commercial keyword matrices, and authority link building that lower your blended acquisition cost.',
-      offerings: [
-        {
-          title: 'Technical SEO & Core Web Vitals',
-          desc: 'Schema markup, canonical integrity, crawl diagnostics, and fast indexation health.',
-        },
-        {
-          title: 'Commercial Keyword Intelligence',
-          desc: 'Category and product keyword mapping focused squarely on revenue-driving queries.',
-        },
-        {
-          title: 'On-Page & Content Systems',
-          desc: 'Semantic landing page optimization, internal link clusters, and editorial buyer guides.',
-        },
-        {
-          title: 'Authority Link Acquisition',
-          desc: 'Sustainable high-trust digital PR and editorial placements that elevate domain authority.',
-        },
-      ],
-    },
-    {
-      id: 'branding',
-      title: 'Branding',
-      icon: Award,
-      desc: 'Craft a distinctive visual identity and positioning framework that separates your brand from commodity competitors and earns immediate customer trust across web and social channels.',
-      offerings: [
-        {
-          title: 'Brand Positioning & Voice',
-          desc: 'Clear differentiation strategy, offer hierarchy, and persuasive brand messaging.',
-        },
-        {
-          title: 'Logo, Mark & Color Systems',
-          desc: 'Geometric logos and cohesive digital color tokens built for web, ads, and packaging.',
-        },
-        {
-          title: 'Typography & Art Direction',
-          desc: 'Readable visual hierarchy, photography standards, and ad creative templates.',
-        },
-        {
-          title: 'Brand Collateral & Launch Kits',
-          desc: 'Complete guidelines, social kits, and storefront UI components ready for scale.',
+          title: 'Unit Economics & MER Diagnostics',
+          desc: 'Weekly cohort tracking across contribution margin, AOV, and blended acquisition efficiency.',
         },
       ],
     },
@@ -226,36 +196,12 @@ export const Home: React.FC = () => {
           desc: 'Eliminating ad fatigue with data-backed thumbstop hooks and clear offer framing.',
         },
         {
-          title: 'UGC & Product Motion Creative',
-          desc: 'Direct-response product demos and testimonial edits engineered to convert cold traffic.',
-        },
-        {
           title: 'Iterative A/B Creative Testing',
           desc: 'Structured variable isolation across Meta and TikTok to scale winning concepts fast.',
         },
         {
           title: 'Full-Funnel Retargeting',
           desc: 'Sequential messaging across awareness, consideration, and dynamic cart recovery.',
-        },
-      ],
-    },
-    {
-      id: 'social-mgmt',
-      title: 'Social Media Management Services',
-      icon: Users,
-      desc: 'Consistent end-to-end social execution across strategic content calendars, active community engagement, and transparent analytics that compound brand equity over time.',
-      offerings: [
-        {
-          title: 'Content Strategy & Calendars',
-          desc: 'Coordinated Reels, carousels, and platform-native publishing built around launches.',
-        },
-        {
-          title: 'Active Community Management',
-          desc: 'Responsive comment, DM, and creator engagement that builds lasting customer loyalty.',
-        },
-        {
-          title: 'Organic Growth Analytics',
-          desc: 'Monthly insights tracking reach, engagement velocity, and assisted conversion lift.',
         },
       ],
     },
@@ -288,29 +234,29 @@ export const Home: React.FC = () => {
   ];
 
   return (
-    <div className="bg-[#080D18] text-white font-sans selection:bg-[#086CE8] selection:text-white overflow-x-hidden">
+    <div className="bg-[#FFFFFF] text-[#0F172A] font-sans selection:bg-[#086CE8] selection:text-white overflow-x-hidden">
       {/* 1. HERO SECTION */}
-      <section className="relative pt-16 pb-24 bg-[#080D18] overflow-hidden border-b border-[#25344B]">
-        <AnimatedSectionBg mode="icons" seed={0} />
+      <section className="relative pt-16 sm:pt-20 pb-20 bg-[#FFFFFF] overflow-hidden border-b border-[#E3EAF3]">
+        <AnimatedSectionBg mode="light-icons" seed={0} />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <motion.div
-            initial={{ opacity: 0, y: 24 }}
+            initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65 }}
+            transition={{ duration: 0.6 }}
             className="text-center max-w-5xl mx-auto"
           >
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#111C2E] border border-[#25344B] text-[#0B8FF3] text-xs font-bold uppercase tracking-widest mb-8">
-              <span>Intrax Solutions · Digital Technology &amp; Growth Agency</span>
-            </div>
+            <p className="text-[#086CE8] text-xs font-bold uppercase tracking-[0.2em] mb-5">
+              Intrax Solutions · Digital Technology &amp; Growth Agency
+            </p>
 
-            <h1 className="text-4xl sm:text-6xl lg:text-7xl font-display font-extrabold uppercase leading-[1.03] tracking-tight mb-6 text-white">
-              #1 <span className="text-[#0B8FF3] blue-glow">E-Commerce</span> Growth Partner.{' '}
+            <h1 className="text-4xl sm:text-6xl lg:text-[4.4rem] font-display font-extrabold uppercase leading-[1.03] tracking-tight mb-6 text-[#0F172A]">
+              #1 <span className="text-[#086CE8]">E-Commerce</span> Growth Partner.{' '}
               <br className="hidden sm:block" />
-              Scale Your <span className="text-[#086CE8] blue-glow">Brand.</span>
+              Scale Your <span className="text-[#086CE8] italic">Brand.</span>
             </h1>
 
-            <p className="text-slate-300 text-base sm:text-xl max-w-3xl mx-auto leading-relaxed mb-12">
+            <p className="text-[#64748B] text-base sm:text-xl max-w-3xl mx-auto leading-relaxed mb-12 font-medium">
               Intrax Solutions unifies performance media, Shopify &amp; WordPress engineering, and conversion architecture to help ambitious brands scale globally with predictable returns.
             </p>
 
@@ -336,64 +282,66 @@ export const Home: React.FC = () => {
               ].map((item, i) => (
                 <motion.div
                   key={i}
-                  initial={{ opacity: 0, y: 20 }}
+                  initial={{ opacity: 0, y: 18 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.45, delay: 0.1 + i * 0.08 }}
-                  className="bg-[#111C2E]/95 p-6 rounded-2xl border border-[#25344B] hover:border-[#086CE8] flex flex-col items-start hover:-translate-y-1.5 transition-all duration-300 shadow-lg group relative overflow-hidden"
+                  transition={{ duration: 0.45, delay: 0.08 + i * 0.07 }}
+                  className="bg-white/95 p-6 rounded-2xl border border-[#E3EAF3] hover:border-[#086CE8] flex flex-col items-start hover:-translate-y-1.5 transition-all duration-300 shadow-[0_12px_32px_rgba(15,23,42,0.05)] hover:shadow-[0_20px_44px_rgba(8,108,232,0.12)] group"
                 >
-                  <div className="mb-4 w-11 h-11 rounded-xl bg-[#17243A] border border-[#25344B] flex items-center justify-center group-hover:bg-[#086CE8] group-hover:border-[#0B8FF3] transition-colors">
-                    <item.icon className="text-[#0B8FF3] group-hover:text-white transition-colors" size={22} />
+                  <div className="mb-4 w-11 h-11 rounded-xl bg-[#F0F6FF] border border-[#086CE8]/20 flex items-center justify-center group-hover:bg-[#086CE8] group-hover:border-[#086CE8] transition-colors">
+                    <item.icon className="text-[#086CE8] group-hover:text-white transition-colors" size={21} />
                   </div>
-                  <p className="text-sm font-medium text-slate-200 leading-relaxed">{item.text}</p>
+                  <p className="text-sm font-medium text-[#334155] leading-relaxed">{item.text}</p>
                 </motion.div>
               ))}
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-4">
               <Link to="/contact">
-                <Button size="lg" variant="primary" className="uppercase tracking-wider">
+                <Button size="lg" variant="black" className="uppercase tracking-wider">
                   Book Your Strategy Call
                 </Button>
               </Link>
               <Link to="/case-studies">
-                <Button size="lg" variant="secondary" className="uppercase tracking-wider">
+                <Button size="lg" variant="outline" className="uppercase tracking-wider">
                   Explore Case Studies
                 </Button>
               </Link>
             </div>
 
             {/* Brand Marquee */}
-            <div className="mt-20 pt-10 border-t border-[#25344B] overflow-hidden relative marquee-wrapper">
-              <div className="marquee-track whitespace-nowrap gap-16 items-center">
-                {[...brands, ...brands].map((brand, idx) => (
-                  <span
-                    key={idx}
-                    className="text-xl sm:text-2xl font-display font-bold text-slate-500 uppercase tracking-wider hover:text-[#0B8FF3] transition-colors cursor-default"
-                  >
-                    {brand}
-                  </span>
-                ))}
+            {brands.length > 0 && (
+              <div className="mt-16 pt-10 border-t border-[#E3EAF3] overflow-hidden relative marquee-wrapper">
+                <div className="marquee-track whitespace-nowrap gap-16 items-center">
+                  {[...brands, ...brands].map((brand, idx) => (
+                    <span
+                      key={idx}
+                      className="text-xl sm:text-2xl font-display font-bold text-[#0F172A]/40 uppercase tracking-wider hover:text-[#086CE8] transition-colors cursor-default"
+                    >
+                      {brand}
+                    </span>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
           </motion.div>
         </div>
       </section>
 
-      {/* 2. SERVICES & STRATEGIES SECTION (Balanced Depth + Read More Expandable Channels) */}
-      <section className="py-24 bg-[#FFFFFF] text-[#10213B] relative overflow-hidden">
+      {/* 2. SERVICES & STRATEGIES SECTION */}
+      <section className="py-24 bg-[#F8FAFC] text-[#0F172A] relative overflow-hidden border-b border-[#E3EAF3]">
         <AnimatedSectionBg mode="light-ambient" seed={1} />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="text-center mb-16">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#086CE8]">
+            <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#086CE8]">
               Core Capabilities
             </span>
-            <h2 className="text-3xl sm:text-5xl font-display font-extrabold uppercase mt-3 mb-4 text-[#10213B] tracking-tight leading-tight">
+            <h2 className="text-3xl sm:text-5xl font-display font-extrabold uppercase mt-3 mb-4 text-[#0F172A] tracking-tight leading-tight">
               We Design &amp; Deliver{' '}
               <span className="text-[#086CE8]">Performance-Focused</span> Campaigns
             </h2>
             <p className="text-[#64748B] max-w-2xl mx-auto text-base sm:text-lg">
-              Seven specialized service pillars engineered to turn acquisition spend into predictable, profitable growth. Expand any service below to view specific channels and deliverables.
+              Five focused service pillars engineered to turn acquisition spend into predictable, profitable growth. Expand any service below to view specific channels and deliverables.
             </p>
           </div>
 
@@ -403,27 +351,27 @@ export const Home: React.FC = () => {
               return (
                 <motion.div
                   key={strat.id}
-                  initial={{ opacity: 0, y: 20 }}
+                  initial={{ opacity: 0, y: 18 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.4, delay: idx * 0.04 }}
-                  className="group bg-white rounded-2xl p-6 sm:p-8 border border-[#E3EAF3] hover:border-[#086CE8] transition-all duration-300 shadow-sm hover:shadow-[0_18px_40px_rgba(16,43,88,0.08)]"
+                  className="group bg-white rounded-2xl p-6 sm:p-8 border border-[#E3EAF3] hover:border-[#086CE8] transition-all duration-300 shadow-[0_8px_28px_rgba(15,23,42,0.04)] hover:shadow-[0_18px_44px_rgba(8,108,232,0.1)]"
                 >
                   <div className="flex flex-col md:flex-row gap-6 items-start">
                     <div className="shrink-0">
-                      <div className="w-16 h-16 bg-[#F5F8FC] border border-[#E3EAF3] rounded-2xl flex items-center justify-center text-2xl font-display font-extrabold text-[#086CE8] group-hover:bg-[#086CE8] group-hover:text-white group-hover:border-[#086CE8] transition-all">
-                        0{idx + 1}
+                      <div className="w-14 h-14 bg-[#0F172A] rounded-full flex items-center justify-center text-xl font-display font-extrabold text-white group-hover:bg-[#086CE8] transition-all shadow-md tabular-nums">
+                        {idx + 1}
                       </div>
                     </div>
 
                     <div className="flex-grow">
                       <div className="flex items-center gap-3 mb-2.5">
-                        <h3 className="text-xl sm:text-2xl font-display font-bold text-[#10213B] group-hover:text-[#086CE8] transition-colors">
+                        <h3 className="text-xl sm:text-2xl font-display font-bold text-[#0F172A] group-hover:text-[#086CE8] transition-colors">
                           {strat.title}
                         </h3>
                         <strat.icon
                           className="text-[#086CE8] group-hover:scale-110 transition-transform shrink-0"
-                          size={22}
+                          size={21}
                         />
                       </div>
 
@@ -434,7 +382,7 @@ export const Home: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => toggleService(strat.id)}
-                        className="inline-flex items-center gap-1.5 text-xs font-display font-bold uppercase tracking-widest text-[#086CE8] hover:text-[#102B58] transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 text-xs font-display font-bold uppercase tracking-widest text-[#086CE8] hover:text-[#0F172A] transition-colors cursor-pointer"
                       >
                         <span>{isExpanded ? 'Read Less' : 'Read More'}</span>
                         {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
@@ -445,9 +393,9 @@ export const Home: React.FC = () => {
                           {strat.offerings.map((item, oIdx) => (
                             <div
                               key={oIdx}
-                              className="bg-[#F5F8FC] border border-[#E3EAF3] rounded-xl p-4 hover:border-[#086CE8] transition-colors"
+                              className="bg-[#F8FAFC] border border-[#E3EAF3] rounded-xl p-4 hover:border-[#086CE8] transition-colors"
                             >
-                              <h4 className="font-display font-bold text-sm text-[#10213B] mb-1">
+                              <h4 className="font-display font-bold text-sm text-[#0F172A] mb-1">
                                 {item.title}
                               </h4>
                               <p className="text-xs text-[#64748B] leading-relaxed">{item.desc}</p>
@@ -465,19 +413,19 @@ export const Home: React.FC = () => {
       </section>
 
       {/* 3. OUR MISSION */}
-      <section className="py-24 bg-[#0D1524] text-white relative border-y border-[#25344B] overflow-hidden">
-        <AnimatedSectionBg mode="icons" seed={2} />
+      <section className="py-24 bg-[#FFFFFF] text-[#0F172A] relative border-b border-[#E3EAF3] overflow-hidden">
+        <AnimatedSectionBg mode="light-icons" seed={2} />
 
         <div className="max-w-5xl mx-auto px-4 sm:px-6 text-center relative z-10">
-          <span className="text-xs font-bold uppercase tracking-widest text-[#0B8FF3]">
+          <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#086CE8]">
             Our Purpose
           </span>
-          <h2 className="text-4xl sm:text-5xl font-display font-extrabold uppercase mt-3 mb-12 text-white">
-            Our <span className="text-[#0B8FF3] blue-glow">Mission</span>
+          <h2 className="text-4xl sm:text-5xl font-display font-extrabold uppercase mt-3 mb-12 text-[#0F172A]">
+            Our <span className="text-[#086CE8]">Mission</span>
           </h2>
 
-          <div className="bg-[#111C2E]/95 p-8 sm:p-14 rounded-3xl shadow-2xl border border-[#25344B] hover:border-[#086CE8] transition-colors">
-            <p className="text-lg sm:text-2xl font-display font-bold text-white leading-relaxed mb-10">
+          <div className="bg-white/95 p-8 sm:p-14 rounded-3xl shadow-[0_24px_60px_rgba(15,23,42,0.07)] border border-[#E3EAF3] hover:border-[#086CE8] transition-colors">
+            <p className="text-lg sm:text-2xl font-display font-bold text-[#0F172A] leading-relaxed mb-10">
               &ldquo;Intrax Solutions represents a forward-looking digital team. Since 2022, we have grown into a dedicated force of specialists focused on delivering measurable engineering and performance excellence.&rdquo;
             </p>
 
@@ -485,40 +433,40 @@ export const Home: React.FC = () => {
             <div className="my-10 flex items-center justify-center">
               <div className="relative w-32 h-32 flex items-center justify-center">
                 <div
-                  className="animate-spin-slow absolute inset-0 rounded-full border-2 border-dashed border-[#0B8FF3]"
+                  className="animate-spin-slow absolute inset-0 rounded-full border-2 border-dashed border-[#086CE8]/70"
                   aria-hidden="true"
                 />
                 <div
-                  className="animate-spin-slow absolute inset-2.5 rounded-full border-2 border-[#086CE8]/60 border-t-[#0B8FF3]"
+                  className="animate-spin-slow absolute inset-2.5 rounded-full border-2 border-[#0B8FF3]/30 border-t-[#086CE8]"
                   style={{ animationDirection: 'reverse', animationDuration: '10s' }}
                   aria-hidden="true"
                 />
-                <div className="relative z-10 w-20 h-20 rounded-full bg-gradient-to-br from-[#102B58] to-[#086CE8] flex items-center justify-center shadow-[0_0_35px_rgba(8,108,232,0.5)] border border-[#0B8FF3]/50">
-                  <Target className="text-white" size={38} />
+                <div className="relative z-10 w-20 h-20 rounded-full bg-gradient-to-br from-[#102B58] to-[#086CE8] flex items-center justify-center shadow-[0_14px_34px_rgba(8,108,232,0.32)]">
+                  <Target className="text-white" size={36} />
                 </div>
               </div>
             </div>
 
-            <p className="text-base sm:text-lg text-slate-300 leading-relaxed font-medium max-w-3xl mx-auto">
+            <p className="text-base sm:text-lg text-[#64748B] leading-relaxed font-medium max-w-3xl mx-auto">
               Our team goes beyond basic campaign execution—we partner closely with you to understand the core of your commerce business. From conversion architecture to high-ROI scaling, we solve growth bottlenecks systematically.
             </p>
           </div>
         </div>
       </section>
 
-      {/* 4. MEET THE VISIONARY */}
-      <section className="py-24 bg-[#080D18] text-white overflow-hidden relative">
-        <AnimatedSectionBg mode="ambient" seed={3} />
+      {/* 4. MEET THE VISIONARY (Faizan Ali ONLY, Upgraded Hover Zoom Card) */}
+      <section className="py-24 bg-[#F8FAFC] text-[#0F172A] overflow-hidden relative border-b border-[#E3EAF3]">
+        <AnimatedSectionBg mode="light-ambient" seed={3} />
 
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="text-center mb-16">
-            <div className="inline-block px-4 py-1.5 border border-[#086CE8]/50 bg-[#111C2E] text-[#0B8FF3] font-bold uppercase text-xs rounded-full mb-5 tracking-widest">
+            <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#086CE8] block mb-3">
               Leadership
-            </div>
-            <h2 className="text-4xl sm:text-6xl font-display font-extrabold text-white leading-tight mb-3">
-              Meet the <span className="text-[#0B8FF3]">Visionary</span>
+            </span>
+            <h2 className="text-4xl sm:text-6xl font-display font-extrabold text-[#0F172A] leading-tight mb-3">
+              Meet the <span className="text-[#086CE8]">Visionary</span>
             </h2>
-            <p className="text-slate-400 font-semibold text-base sm:text-lg uppercase tracking-widest">
+            <p className="text-[#64748B] font-semibold text-sm sm:text-base uppercase tracking-[0.16em]">
               The Mind Behind Intrax Solutions
             </p>
           </div>
@@ -531,20 +479,22 @@ export const Home: React.FC = () => {
               role={VISIONARY_DATA.role}
             />
 
-            <div className="mt-10 bg-[#111C2E] border border-[#25344B] rounded-2xl p-8 text-left shadow-xl">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-5 mb-5 border-b border-[#25344B]">
+            <div className="mt-12 bg-white border border-[#E3EAF3] hover:border-[#086CE8]/60 rounded-3xl p-8 text-left shadow-[0_20px_50px_rgba(15,23,42,0.06)] transition-all">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-5 mb-5 border-b border-[#E3EAF3]">
                 <div>
-                  <h3 className="text-3xl font-display font-bold text-white">{VISIONARY_DATA.name}</h3>
-                  <p className="text-[#0B8FF3] font-bold text-sm uppercase tracking-wider mt-1">
+                  <h3 className="text-3xl font-display font-bold text-[#0F172A]">
+                    {VISIONARY_DATA.name}
+                  </h3>
+                  <p className="text-[#086CE8] font-bold text-xs uppercase tracking-widest mt-1">
                     {VISIONARY_DATA.role} · {VISIONARY_DATA.company}
                   </p>
                 </div>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#17243A] border border-[#25344B] text-xs font-semibold text-slate-300 w-fit">
+                <span className="inline-flex items-center px-3.5 py-1.5 rounded-lg bg-[#F0F6FF] border border-[#086CE8]/20 text-xs font-bold text-[#102B58] w-fit tabular-nums">
                   $10M+ Ad Spend Managed
                 </span>
               </div>
 
-              <p className="text-slate-300 leading-relaxed text-base mb-8">
+              <p className="text-[#475569] leading-relaxed text-base mb-8">
                 {VISIONARY_DATA.shortBio}
               </p>
 
@@ -554,13 +504,13 @@ export const Home: React.FC = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  <Button variant="primary" size="md">
+                  <Button variant="black" size="md">
                     <MessageCircle size={18} className="mr-2" />
                     <span>Contact Us on WhatsApp</span>
                   </Button>
                 </a>
                 <Link to="/visionary">
-                  <Button variant="secondary" size="md">
+                  <Button variant="outline" size="md">
                     <span>View More</span>
                     <ArrowRight size={17} className="ml-2" />
                   </Button>
@@ -571,15 +521,15 @@ export const Home: React.FC = () => {
         </div>
       </section>
 
-      {/* 5. TESTIMONIALS (Light Section L->R Marquee + View More button) */}
-      <section className="py-24 bg-[#F5F8FC] text-[#10213B] border-y border-[#E3EAF3] relative overflow-hidden">
+      {/* 5. TESTIMONIALS (L->R Marquee + View More button) */}
+      <section className="py-24 bg-[#FFFFFF] text-[#0F172A] border-b border-[#E3EAF3] relative overflow-hidden">
         <AnimatedSectionBg mode="light-icons" seed={4} />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 mb-14 text-center">
-          <span className="text-xs font-bold uppercase tracking-widest text-[#086CE8]">
+          <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#086CE8]">
             Client Feedback
           </span>
-          <h2 className="text-3xl sm:text-5xl font-display font-extrabold text-[#10213B] mt-3 mb-4">
+          <h2 className="text-3xl sm:text-5xl font-display font-extrabold text-[#0F172A] mt-3 mb-4">
             Our Clients Just <span className="text-[#086CE8]">Loved</span> Working With Us
           </h2>
           <p className="text-[#64748B] font-semibold text-sm sm:text-base uppercase tracking-widest">
@@ -588,65 +538,94 @@ export const Home: React.FC = () => {
         </div>
 
         <div className="relative z-10 overflow-hidden marquee-wrapper py-2">
-          <div className="marquee-track-ltr gap-6 px-3">
-            {[...marqueeTestimonials, ...marqueeTestimonials].map((t, idx) => (
-              <div
-                key={`${t.id}-${idx}`}
-                className="w-[310px] sm:w-[350px] shrink-0 bg-white rounded-2xl border border-[#E3EAF3] hover:border-[#086CE8] p-6 shadow-sm hover:shadow-lg transition-all flex flex-col justify-between min-h-[215px]"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-3 mb-3.5">
-                    <div className="flex items-center gap-3 min-w-0">
-                      {t.profileImage ? (
-                        <img
-                          src={t.profileImage}
-                          alt={t.name}
-                          className="w-11 h-11 rounded-xl object-cover border border-[#E3EAF3] shrink-0"
-                          referrerPolicy="no-referrer"
-                        />
-                      ) : (
-                        <div
-                          className={`w-11 h-11 rounded-xl bg-gradient-to-br ${t.avatarBg} text-white font-display font-bold text-xs flex items-center justify-center shrink-0`}
-                        >
-                          {t.initials}
-                        </div>
-                      )}
-                      <div className="min-w-0">
-                        <h3 className="font-display font-bold text-base text-[#10213B] truncate">
-                          {t.name}
-                        </h3>
-                        <p className="text-xs font-semibold text-[#64748B] truncate">
-                          {t.role}
-                          {t.company ? `, ${t.company}` : ''}
-                        </p>
+          {loadingDynamicData ? (
+            <div className="max-w-7xl mx-auto px-4 grid grid-cols-1 md:grid-cols-3 gap-6">
+              {Array.from({ length: 3 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="bg-white rounded-2xl border border-[#E3EAF3] p-6 min-h-[215px] flex flex-col justify-between"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-11 h-11 rounded-xl bg-[#E3EAF3] animate-pulse shrink-0" />
+                      <div className="space-y-2 flex-1">
+                        <div className="h-4 w-28 rounded bg-[#E3EAF3] animate-pulse" />
+                        <div className="h-3 w-36 rounded bg-[#F1F5F9] animate-pulse" />
                       </div>
                     </div>
+                    <div className="space-y-2 pt-2">
+                      <div className="h-3.5 w-full rounded bg-[#F1F5F9] animate-pulse" />
+                      <div className="h-3.5 w-4/5 rounded bg-[#F1F5F9] animate-pulse" />
+                    </div>
                   </div>
-
-                  <div className="flex gap-1 mb-2.5">
-                    {[...Array(t.rating)].map((_, starIdx) => (
-                      <Star key={starIdx} className="text-[#086CE8] fill-[#086CE8]" size={13} />
-                    ))}
-                  </div>
-
-                  <p className="text-[#10213B]/80 text-xs sm:text-sm leading-relaxed line-clamp-3">
-                    &ldquo;{t.text}&rdquo;
-                  </p>
+                  <div className="h-3 w-28 rounded bg-[#E3EAF3] animate-pulse" />
                 </div>
+              ))}
+            </div>
+          ) : marqueeTestimonials.length > 0 ? (
+            <div className="marquee-track-ltr gap-6 px-3">
+              {[...marqueeTestimonials, ...marqueeTestimonials].map((t, idx) => (
+                <div
+                  key={`${t.id}-${idx}`}
+                  className="w-[310px] sm:w-[350px] shrink-0 bg-white rounded-2xl border border-[#E3EAF3] hover:border-[#086CE8] p-6 shadow-[0_8px_28px_rgba(15,23,42,0.05)] hover:shadow-[0_18px_44px_rgba(8,108,232,0.12)] transition-all flex flex-col justify-between min-h-[215px]"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-3 mb-3.5">
+                      <div className="flex items-center gap-3 min-w-0">
+                        {t.profileImage ? (
+                          <div className="w-11 h-11 rounded-xl overflow-hidden border border-[#E3EAF3] shrink-0">
+                            <ProtectedLogoImage
+                              src={t.profileImage}
+                              alt={t.name}
+                              imgClassName="w-full h-full object-cover"
+                              logoSize="sm"
+                              showWordmark={false}
+                            />
+                          </div>
+                        ) : (
+                          <div
+                            className={`w-11 h-11 rounded-xl bg-gradient-to-br ${t.avatarBg} text-white font-display font-bold text-xs flex items-center justify-center shrink-0`}
+                          >
+                            {t.initials}
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <h3 className="font-display font-bold text-base text-[#0F172A] truncate">
+                            {t.name}
+                          </h3>
+                          <p className="text-xs font-semibold text-[#64748B] truncate">
+                            {t.role}
+                            {t.company ? `, ${t.company}` : ''}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
 
-                {t.outcome && (
-                  <div className="pt-3 mt-3 border-t border-[#E3EAF3] flex items-center justify-between text-xs font-bold text-[#086CE8]">
-                    <span>{t.outcome}</span>
+                    <div className="flex gap-1 mb-2.5">
+                      {[...Array(t.rating)].map((_, starIdx) => (
+                        <Star key={starIdx} className="text-[#086CE8] fill-[#086CE8]" size={13} />
+                      ))}
+                    </div>
+
+                    <p className="text-[#334155] text-xs sm:text-sm leading-relaxed line-clamp-3">
+                      &ldquo;{t.text}&rdquo;
+                    </p>
                   </div>
-                )}
-              </div>
-            ))}
-          </div>
+
+                  {t.outcome && (
+                    <div className="pt-3 mt-3 border-t border-[#E3EAF3] flex items-center justify-between text-xs font-bold text-[#086CE8]">
+                      <span>{t.outcome}</span>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : null}
         </div>
 
         <div className="text-center mt-12 relative z-10 px-4">
           <Link to="/testimonials">
-            <Button variant="primary" size="lg">
+            <Button variant="black" size="lg">
               <span>View More Testimonials</span>
               <ArrowRight size={18} className="ml-2" />
             </Button>
@@ -655,81 +634,107 @@ export const Home: React.FC = () => {
       </section>
 
       {/* 6. REAL-TIME RESULTS / CASE STUDIES */}
-      <section className="py-24 bg-[#080D18] text-white relative overflow-hidden">
-        <AnimatedSectionBg mode="ambient" seed={5} />
+      <section className="py-24 bg-[#F8FAFC] text-[#0F172A] relative overflow-hidden border-b border-[#E3EAF3]">
+        <AnimatedSectionBg mode="light-ambient" seed={5} />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 mb-14 text-center">
-          <span className="text-xs font-bold uppercase tracking-widest text-[#0B8FF3]">
+          <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#086CE8]">
             Verified Performance
           </span>
-          <h2 className="text-4xl sm:text-6xl font-display font-extrabold mt-3 mb-4">
-            Real-Time <span className="text-[#0B8FF3] blue-glow">Results</span>
+          <h2 className="text-4xl sm:text-6xl font-display font-extrabold mt-3 mb-4 text-[#0F172A]">
+            Real-Time <span className="text-[#086CE8]">Results</span>
           </h2>
-          <p className="text-slate-300 max-w-2xl mx-auto text-base sm:text-lg leading-relaxed">
+          <p className="text-[#64748B] max-w-2xl mx-auto text-base sm:text-lg leading-relaxed">
             Every strategy is tailored around your brand&apos;s unit economics and executed for measurable, repeatable returns. Click any case study preview to inspect full metrics.
           </p>
         </div>
 
         <div className="relative z-10 overflow-hidden marquee-wrapper py-2">
-          <div className="marquee-track-ltr-slow gap-7 px-4">
-            {[...featuredCaseStudies, ...featuredCaseStudies].map((cs, loopIdx) => {
-              const originalIndex = loopIdx % featuredCaseStudies.length;
-              return (
+          {loadingDynamicData ? (
+            <div className="max-w-7xl mx-auto px-4 grid grid-cols-1 md:grid-cols-3 gap-7">
+              {Array.from({ length: 3 }).map((_, idx) => (
                 <div
-                  key={`${cs.id}-${loopIdx}`}
-                  className="w-[320px] sm:w-[390px] lg:w-[440px] shrink-0 bg-[#111C2E] rounded-2xl p-6 border border-[#25344B] hover:border-[#086CE8] transition-all shadow-xl group flex flex-col justify-between"
+                  key={idx}
+                  className="bg-white rounded-2xl p-6 border border-[#E3EAF3] shadow-[0_10px_32px_rgba(15,23,42,0.05)] flex flex-col justify-between"
                 >
-                  <div>
-                    <div className="flex justify-between items-start gap-3 mb-4">
-                      <div>
-                        <h3 className="text-xl sm:text-2xl font-display font-bold text-white group-hover:text-[#0B8FF3] transition-colors">
-                          {cs.storyLabel}
-                        </h3>
-                        {cs.storeName && (
-                          <p className="text-xs font-semibold text-slate-400 mt-0.5">{cs.storeName}</p>
-                        )}
-                      </div>
-                      <span className="bg-[#086CE8] text-white px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap">
-                        {cs.badge}
-                      </span>
+                  <div className="space-y-4 mb-5">
+                    <div className="flex justify-between items-center gap-3">
+                      <div className="h-6 w-36 rounded-lg bg-[#E3EAF3] animate-pulse" />
+                      <div className="h-7 w-24 rounded-lg bg-[#E3EAF3] animate-pulse" />
                     </div>
-
-                    <p className="text-slate-300 text-sm leading-relaxed mb-5 line-clamp-3">
-                      {cs.summary}
-                    </p>
+                    <div className="space-y-2">
+                      <div className="h-3.5 w-full rounded bg-[#F1F5F9] animate-pulse" />
+                      <div className="h-3.5 w-5/6 rounded bg-[#F1F5F9] animate-pulse" />
+                    </div>
                   </div>
-
-                  <div
-                    onClick={() => setActiveCaseStudyIndex(originalIndex)}
-                    className="relative rounded-xl h-56 overflow-hidden border border-[#25344B] group-hover:border-[#086CE8] transition-colors cursor-pointer"
-                  >
-                    <img
-                      src={cs.image}
-                      alt={`Intrax Solutions ${cs.storyLabel}`}
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      referrerPolicy="no-referrer"
-                    />
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setActiveCaseStudyIndex(originalIndex);
-                      }}
-                      aria-label={`Inspect ${cs.storyLabel}`}
-                      className="absolute top-3 right-3 w-10 h-10 rounded-full bg-[#080D18]/85 hover:bg-[#086CE8] border border-[#25344B] text-white flex items-center justify-center shadow-lg transition-all cursor-pointer"
-                    >
-                      <Eye size={18} />
-                    </button>
+                  <div className="rounded-xl h-56 overflow-hidden border border-[#E3EAF3]">
+                    <BrandLogoLoaderStage size="md" />
                   </div>
                 </div>
-              );
-            })}
-          </div>
+              ))}
+            </div>
+          ) : featuredCaseStudies.length > 0 ? (
+            <div className="marquee-track-ltr-slow gap-7 px-4">
+              {[...featuredCaseStudies, ...featuredCaseStudies].map((cs, loopIdx) => {
+                const originalIndex = loopIdx % featuredCaseStudies.length;
+                return (
+                  <div
+                    key={`${cs.id}-${loopIdx}`}
+                    className="w-[320px] sm:w-[390px] lg:w-[440px] shrink-0 bg-white rounded-2xl p-6 border border-[#E3EAF3] hover:border-[#086CE8] transition-all shadow-[0_10px_32px_rgba(15,23,42,0.05)] hover:shadow-[0_20px_48px_rgba(8,108,232,0.12)] group flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="flex justify-between items-start gap-3 mb-4">
+                        <div>
+                          <h3 className="text-xl sm:text-2xl font-display font-bold text-[#0F172A] group-hover:text-[#086CE8] transition-colors">
+                            {cs.storyLabel}
+                          </h3>
+                          {cs.storeName && (
+                            <p className="text-xs font-semibold text-[#64748B] mt-0.5">{cs.storeName}</p>
+                          )}
+                        </div>
+                        <span className="bg-[#086CE8] text-white px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap">
+                          {cs.badge}
+                        </span>
+                      </div>
+
+                      <p className="text-[#475569] text-sm leading-relaxed mb-5 line-clamp-3">
+                        {cs.summary}
+                      </p>
+                    </div>
+
+                    <div
+                      onClick={() => setActiveCaseStudyIndex(originalIndex)}
+                      onContextMenu={(e) => e.preventDefault()}
+                      className="relative rounded-xl h-56 overflow-hidden border border-[#E3EAF3] group-hover:border-[#086CE8] transition-colors cursor-pointer bg-[#080D18]"
+                    >
+                      <ProtectedLogoImage
+                        src={cs.image}
+                        alt={`Intrax Solutions ${cs.storyLabel}`}
+                        imgClassName="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        logoSize="md"
+                      />
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setActiveCaseStudyIndex(originalIndex);
+                        }}
+                        aria-label={`Inspect ${cs.storyLabel}`}
+                        className="absolute top-3 right-3 z-20 w-10 h-10 rounded-full bg-[#0F172A]/85 hover:bg-[#086CE8] border border-white/25 text-white flex items-center justify-center shadow-lg transition-all cursor-pointer"
+                      >
+                        <Eye size={18} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : null}
         </div>
 
         <div className="text-center mt-14 relative z-10 px-4">
           <Link to="/case-studies">
-            <Button variant="primary" size="lg" className="uppercase tracking-wider">
+            <Button variant="black" size="lg" className="uppercase tracking-wider">
               <span>View All Case Studies</span>
               <ArrowRight size={18} className="ml-2" />
             </Button>
@@ -738,12 +743,12 @@ export const Home: React.FC = () => {
       </section>
 
       {/* 7. PROCESS CROSSHAIR */}
-      <section className="py-24 bg-[#FFFFFF] text-[#10213B] relative overflow-hidden">
+      <section className="py-24 bg-[#FFFFFF] text-[#0F172A] relative overflow-hidden border-b border-[#E3EAF3]">
         <AnimatedSectionBg mode="light-icons" seed={6} />
 
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="text-center mb-16">
-            <h2 className="text-4xl sm:text-5xl font-display font-extrabold text-[#10213B] mb-3">
+            <h2 className="text-4xl sm:text-5xl font-display font-extrabold text-[#0F172A] mb-3">
               Trust <span className="text-[#086CE8]">Intrax Solutions&apos;</span> Process
             </h2>
             <p className="text-[#64748B] font-bold text-sm sm:text-base uppercase tracking-widest">
@@ -752,18 +757,27 @@ export const Home: React.FC = () => {
           </div>
 
           <div className="relative">
-            <div className="hidden md:block absolute left-1/2 top-0 bottom-0 w-px bg-[#E3EAF3] -translate-x-1/2" />
-            <div className="hidden md:block absolute top-1/2 left-0 right-0 h-px bg-[#E3EAF3] -translate-y-1/2" />
-
-            <div className="hidden md:flex absolute inset-0 items-center justify-center z-20 pointer-events-none">
-              <div className="w-20 h-20 rounded-2xl bg-[#080D18] rotate-45 flex items-center justify-center shadow-[0_12px_36px_rgba(8,108,232,0.35)] border-2 border-[#086CE8]">
+            {/* Mobile / Tablet Center Emblem */}
+            <div className="flex md:hidden justify-center mb-8">
+              <div className="w-16 h-16 rounded-2xl bg-white rotate-45 flex items-center justify-center shadow-[0_12px_30px_rgba(8,108,232,0.2)] border-2 border-[#086CE8]">
                 <div className="-rotate-45">
-                  <BrandLogo variant="dark" size="sm" showWordmark={false} />
+                  <BrandLogo variant="light" size="sm" showWordmark={false} />
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-16 relative z-10">
+            <div className="hidden md:block absolute left-1/2 top-0 bottom-0 w-px bg-[#E3EAF3] -translate-x-1/2" />
+            <div className="hidden md:block absolute top-1/2 left-0 right-0 h-px bg-[#E3EAF3] -translate-y-1/2" />
+
+            <div className="hidden md:flex absolute inset-0 items-center justify-center z-20 pointer-events-none">
+              <div className="w-24 h-24 rounded-2xl bg-white rotate-45 flex items-center justify-center shadow-[0_16px_42px_rgba(8,108,232,0.22)] border-2 border-[#086CE8]">
+                <div className="-rotate-45">
+                  <BrandLogo variant="light" size="md" showWordmark={false} />
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 md:gap-16 relative z-10">
               {[
                 {
                   num: '01',
@@ -792,12 +806,12 @@ export const Home: React.FC = () => {
               ].map((step) => (
                 <div
                   key={step.num}
-                  className={`bg-[#F5F8FC] md:bg-transparent p-6 md:p-4 rounded-2xl border border-[#E3EAF3] md:border-none flex flex-col ${step.align}`}
+                  className={`bg-[#F8FAFC] md:bg-transparent p-6 md:p-4 rounded-2xl border border-[#E3EAF3] md:border-none flex flex-col ${step.align}`}
                 >
                   <span className="text-xs font-bold uppercase tracking-widest text-[#086CE8] mb-2">
                     Step {step.num}
                   </span>
-                  <h3 className="text-2xl font-display font-bold mb-3 text-[#10213B]">{step.title}</h3>
+                  <h3 className="text-2xl font-display font-bold mb-3 text-[#0F172A]">{step.title}</h3>
                   <p className="text-[#64748B] leading-relaxed max-w-sm text-sm sm:text-base">{step.desc}</p>
                 </div>
               ))}
@@ -807,48 +821,50 @@ export const Home: React.FC = () => {
       </section>
 
       {/* 8. BOOKING SECTION */}
-      <section className="py-24 bg-[#0D1524] border-t border-[#25344B] relative overflow-hidden">
-        <AnimatedSectionBg mode="ambient" seed={7} />
+      <section className="py-24 bg-[#F8FAFC] border-b border-[#E3EAF3] relative overflow-hidden">
+        <AnimatedSectionBg mode="light-ambient" seed={7} />
 
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-0 rounded-3xl overflow-hidden shadow-2xl border border-[#25344B] bg-[#111C2E]">
-            <div className="p-8 sm:p-12 lg:p-14 flex flex-col justify-center border-b lg:border-b-0 lg:border-r border-[#25344B]">
-              <span className="text-xs font-bold uppercase tracking-widest text-[#0B8FF3] mb-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-0 rounded-3xl overflow-hidden shadow-[0_24px_70px_rgba(15,23,42,0.09)] border border-[#E3EAF3] bg-white">
+            <div className="p-8 sm:p-12 lg:p-14 flex flex-col justify-center bg-white border-b lg:border-b-0 lg:border-r border-[#E3EAF3]">
+              <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#086CE8] mb-4">
                 Strategy Consultation
               </span>
-              <h2 className="text-3xl sm:text-5xl font-display font-bold leading-tight text-white mb-6">
-                Ready to Scale With <span className="text-[#0B8FF3]">Intrax Solutions?</span>
+              <h2 className="text-3xl sm:text-5xl font-display font-extrabold leading-tight text-[#0F172A] mb-6">
+                Ready to Scale With <span className="text-[#086CE8]">Intrax Solutions?</span>
               </h2>
-              <p className="text-slate-300 text-base sm:text-lg leading-relaxed mb-10">
-                Let our dedicated <span className="text-[#0B8FF3] font-semibold">Digital Growth Specialists</span> audit your current funnel and map out your highest-leverage growth opportunities.
+              <p className="text-[#475569] text-base sm:text-lg leading-relaxed mb-10">
+                Let our dedicated <span className="text-[#086CE8] font-semibold">Digital Growth Specialists</span> audit your current funnel and map out your highest-leverage growth opportunities.
               </p>
 
               <div className="space-y-5">
                 <div className="flex items-center space-x-4">
-                  <div className="w-11 h-11 rounded-xl bg-[#17243A] border border-[#25344B] flex items-center justify-center text-[#0B8FF3] shrink-0">
+                  <div className="w-11 h-11 rounded-xl bg-[#F0F6FF] border border-[#086CE8]/20 flex items-center justify-center text-[#086CE8] shrink-0">
                     <Clock size={20} />
                   </div>
-                  <span className="font-semibold text-base text-slate-200">30 Minute Strategy Session</span>
+                  <span className="font-semibold text-base text-[#0F172A]">
+                    30 Minute Strategy Session
+                  </span>
                 </div>
                 <div className="flex items-center space-x-4">
-                  <div className="w-11 h-11 rounded-xl bg-[#17243A] border border-[#25344B] flex items-center justify-center text-[#0B8FF3] shrink-0">
+                  <div className="w-11 h-11 rounded-xl bg-[#F0F6FF] border border-[#086CE8]/20 flex items-center justify-center text-[#086CE8] shrink-0">
                     <Video size={20} />
                   </div>
-                  <span className="font-semibold text-base text-slate-200">
+                  <span className="font-semibold text-base text-[#0F172A]">
                     Web conferencing details provided automatically
                   </span>
                 </div>
               </div>
             </div>
 
-            <div className="bg-[#080D18] p-4 sm:p-8 flex flex-col justify-center">
+            <div className="bg-[#F0F6FF] p-4 sm:p-8 flex flex-col justify-center">
               <div className="text-center mb-5">
-                <h3 className="font-display font-bold text-2xl text-white">Select a Date &amp; Time</h3>
-                <p className="text-xs text-[#0B8FF3] font-semibold uppercase tracking-widest mt-1">
+                <h3 className="font-display font-bold text-2xl text-[#0F172A]">Select a Date &amp; Time</h3>
+                <p className="text-xs text-[#086CE8] font-bold uppercase tracking-widest mt-1">
                   30 Minute Strategy Session
                 </p>
               </div>
-              <div className="bg-white rounded-2xl shadow-2xl overflow-hidden border border-[#25344B]">
+              <div className="bg-white rounded-2xl shadow-lg overflow-hidden border border-[#E3EAF3]">
                 <CalendlyEmbed url="https://calendly.com/intraxmedia/30min" />
               </div>
             </div>
@@ -857,15 +873,15 @@ export const Home: React.FC = () => {
       </section>
 
       {/* 9. FAQs SECTION */}
-      <section className="py-24 bg-[#F5F8FC] text-[#10213B] border-t border-[#E3EAF3] relative overflow-hidden">
+      <section className="py-24 bg-[#FFFFFF] text-[#0F172A] relative overflow-hidden">
         <AnimatedSectionBg mode="light-icons" seed={8} />
 
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="text-center mb-14">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#086CE8]">
+            <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#086CE8]">
               Common Questions
             </span>
-            <h2 className="text-3xl sm:text-4xl font-display font-extrabold text-[#10213B] mt-2 mb-4">
+            <h2 className="text-3xl sm:text-4xl font-display font-extrabold text-[#0F172A] mt-2 mb-4">
               Frequently Asked Questions
             </h2>
             <div className="h-1 w-16 bg-[#086CE8] mx-auto rounded-full" />
@@ -880,9 +896,9 @@ export const Home: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => toggleFaq(i)}
-                  className="w-full flex justify-between items-center p-6 text-left focus:outline-none hover:bg-[#F5F8FC]/60 transition-colors cursor-pointer"
+                  className="w-full flex justify-between items-center p-6 text-left focus:outline-none hover:bg-[#F8FAFC] transition-colors cursor-pointer"
                 >
-                  <span className="text-base sm:text-lg font-display font-bold text-[#10213B] pr-6">
+                  <span className="text-base sm:text-lg font-display font-bold text-[#0F172A] pr-6">
                     {faq.q}
                   </span>
                   {openFaq === i ? (
@@ -892,7 +908,7 @@ export const Home: React.FC = () => {
                   )}
                 </button>
                 {openFaq === i && (
-                  <div className="px-6 pb-6 pt-1 text-[#64748B] text-sm sm:text-base leading-relaxed border-t border-[#E3EAF3]/60">
+                  <div className="px-6 pb-6 pt-1 text-[#64748B] text-sm sm:text-base leading-relaxed border-t border-[#E3EAF3]">
                     {faq.a}
                   </div>
                 )}
@@ -902,7 +918,7 @@ export const Home: React.FC = () => {
 
           <div className="text-center mt-14">
             <Link to="/contact">
-              <Button variant="primary" size="lg" className="uppercase tracking-wider">
+              <Button variant="black" size="lg" className="uppercase tracking-wider">
                 Book My Strategy Slot
               </Button>
             </Link>

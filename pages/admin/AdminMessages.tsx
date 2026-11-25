@@ -5,7 +5,7 @@ import { downloadMessagesExcel, type ContactMessageRecord } from '../../lib/api'
 import { Button } from '../../components/Button';
 
 export const AdminMessages: React.FC = () => {
-  const { authFetch, token } = useAdminAuth();
+  const { authFetch, token, isAuthenticated } = useAdminAuth();
   const [messages, setMessages] = useState<ContactMessageRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
@@ -29,7 +29,7 @@ export const AdminMessages: React.FC = () => {
   }, [loadMessages]);
 
   const handleExport = async () => {
-    if (!token) return;
+    if (!isAuthenticated) return;
     setDownloading(true);
     setError('');
     try {

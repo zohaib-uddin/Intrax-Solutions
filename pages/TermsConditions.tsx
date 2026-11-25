@@ -5,92 +5,139 @@ import { ArrowLeft } from 'lucide-react';
 
 export const TermsConditions: React.FC = () => {
   return (
-    <div className="bg-[#080D18] min-h-screen text-white font-sans">
-      <section className="relative pt-24 pb-16 border-b border-[#25344B] overflow-hidden">
-        <AnimatedSectionBg mode="ambient" seed={2} />
-        <div className="max-w-4xl mx-auto px-4 relative z-10">
+    <div className="bg-[#FFFFFF] min-h-screen text-[#0F172A] font-sans overflow-x-hidden">
+      {/* Header */}
+      <section className="relative pt-20 sm:pt-24 pb-16 bg-[#FFFFFF] border-b border-[#E3EAF3] overflow-hidden">
+        <AnimatedSectionBg mode="light-icons" seed={2} />
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 relative z-10">
           <Link
             to="/"
-            className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-400 hover:text-[#0B8FF3] transition-colors mb-6"
+            className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#64748B] hover:text-[#086CE8] transition-colors mb-6"
           >
             <ArrowLeft size={15} />
             <span>Back to Home</span>
           </Link>
-          <h1 className="text-4xl sm:text-5xl font-display font-extrabold text-white mb-3 uppercase tracking-tight">
-            Intrax Solutions <span className="text-[#0B8FF3]">Terms &amp; Conditions</span>
+          <p className="text-[#086CE8] text-xs font-bold uppercase tracking-[0.2em] mb-3">
+            Service Agreement &amp; Standards
+          </p>
+          <h1 className="text-3xl sm:text-5xl font-display font-extrabold text-[#0F172A] mb-3 uppercase tracking-tight">
+            Intrax Solutions <span className="text-[#086CE8]">Terms &amp; Conditions</span>
           </h1>
-          <p className="text-slate-400 font-semibold text-sm">Last updated: February 27, 2026</p>
+          <p className="text-[#64748B] font-semibold text-sm">
+            Effective Date: February 27, 2026 · Last Updated: November 2026
+          </p>
         </div>
       </section>
 
-      <section className="bg-[#FFFFFF] text-[#10213B] py-16">
-        <div className="max-w-4xl mx-auto px-4 space-y-10 text-base leading-relaxed">
-          <div className="bg-[#F5F8FC] border border-[#E3EAF3] rounded-2xl p-8">
-            <h2 className="text-2xl font-display font-bold text-[#086CE8] uppercase tracking-tight mb-4">
-              Interpretation and Definitions
+      {/* Part 1 */}
+      <section className="relative bg-[#F8FAFC] text-[#0F172A] py-16 border-b border-[#E3EAF3] overflow-hidden">
+        <AnimatedSectionBg mode="light-ambient" seed={3} />
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 space-y-8 text-sm sm:text-base leading-relaxed relative z-10">
+          <div className="bg-white/95 border border-[#E3EAF3] rounded-2xl p-6 sm:p-8 shadow-sm">
+            <h2 className="text-xl sm:text-2xl font-display font-bold text-[#086CE8] uppercase tracking-tight mb-4">
+              1. Acceptance of Terms &amp; Definitions
             </h2>
-            <p className="text-[#64748B] mb-5">
-              The words of which the initial letter is capitalized have meanings defined under the following conditions.
+            <p className="text-[#475569] mb-4">
+              By accessing{' '}
+              <a href="https://intrexsolutions.com" className="text-[#086CE8] font-semibold hover:underline">
+                https://intrexsolutions.com
+              </a>
+              , submitting a project inquiry, booking a discovery session, or commissioning agency deliverables from Intrax Solutions, you agree to comply with and be bound by these Terms and Conditions.
             </p>
-            <ul className="list-disc pl-6 space-y-2.5 text-[#64748B]">
+            <ul className="list-disc pl-6 space-y-2 text-[#475569]">
               <li>
-                <strong className="text-[#10213B]">Company:</strong> refers to Intrax Solutions.
+                <strong className="text-[#0F172A]">Agency / Company:</strong> Intrax Solutions, including its leadership, engineers, designers, and media buyers.
               </li>
               <li>
-                <strong className="text-[#10213B]">Device:</strong> means any device that can access the Service such as a computer, smartphone, or tablet.
+                <strong className="text-[#0F172A]">Client / User:</strong> any individual or legal business entity browsing our site or engaging Intrax Solutions for digital engineering or marketing work.
               </li>
               <li>
-                <strong className="text-[#10213B]">Service:</strong> refers to the Website and associated agency advisory resources.
-              </li>
-              <li>
-                <strong className="text-[#10213B]">Website:</strong> refers to Intrax Solutions, accessible from{' '}
-                <a href="https://intrexsolutions.com" className="text-[#086CE8] font-semibold hover:underline">
-                  https://intrexsolutions.com
-                </a>
+                <strong className="text-[#0F172A]">Deliverables:</strong> custom storefronts, Shopify/WordPress themes, ad creatives, strategic roadmaps, SEO audits, and campaign builds specified in an agreed Statement of Work (SOW).
               </li>
             </ul>
           </div>
 
-          <div className="bg-[#F5F8FC] border border-[#E3EAF3] rounded-2xl p-8 space-y-4">
-            <h2 className="text-2xl font-display font-bold text-[#086CE8] uppercase tracking-tight">
-              Acknowledgment &amp; Service Terms
+          <div className="bg-white/95 border border-[#E3EAF3] rounded-2xl p-6 sm:p-8 shadow-sm space-y-4">
+            <h2 className="text-xl sm:text-2xl font-display font-bold text-[#086CE8] uppercase tracking-tight">
+              2. Scope of Services &amp; Transparent Delivery Commitments
             </h2>
-            <p className="text-[#64748B]">
-              These Terms and Conditions govern your access to and use of Intrax Solutions&apos; website. By accessing or submitting inquiries through this website, you agree to be bound by these Terms.
+            <p className="text-[#475569]">
+              Intrax Solutions provides digital transformation services including Shopify &amp; WordPress development, Shopify Whitelabel store launches, Paid Social &amp; Performance Ads management, Search Engine Optimization (SEO), Brand Identity Design, and Social Media Management.
             </p>
-            <p className="text-[#64748B]">
-              All branding assets, case study summaries, visual systems, and proprietary copy published on this site belong to Intrax Solutions and may not be redistributed without prior written authorization.
-            </p>
-          </div>
-
-          <div className="bg-[#F5F8FC] border border-[#E3EAF3] rounded-2xl p-8 space-y-4">
-            <h2 className="text-2xl font-display font-bold text-[#086CE8] uppercase tracking-tight">
-              Limitation of Liability
-            </h2>
-            <p className="text-[#64748B]">
-              To the maximum extent permitted by applicable law, Intrax Solutions shall not be liable for any indirect, incidental, special, or consequential damages arising out of or in connection with the use of this informational website.
+            <p className="text-[#475569]">
+              Every client project is governed by clear milestone schedules, documented deliverables, and weekly progress check-ins agreed upon prior to kickoff. Unlike agencies that rely on vague verbal assurances, Intrax Solutions commits strictly to written deliverable timelines and verifiable analytics reporting.
             </p>
           </div>
 
-          <div className="bg-[#F5F8FC] border border-[#E3EAF3] rounded-2xl p-8">
-            <h2 className="text-2xl font-display font-bold text-[#086CE8] uppercase tracking-tight mb-4">
-              Contact Us
+          <div className="bg-white/95 border border-[#E3EAF3] rounded-2xl p-6 sm:p-8 shadow-sm space-y-4">
+            <h2 className="text-xl sm:text-2xl font-display font-bold text-[#086CE8] uppercase tracking-tight">
+              3. Client Account Ownership &amp; Responsibilities
             </h2>
-            <ul className="list-disc pl-6 space-y-2 text-[#64748B]">
+            <ul className="list-disc pl-6 space-y-2 text-[#475569]">
               <li>
-                By email:{' '}
+                <strong className="text-[#0F172A]">Full Client Ownership:</strong> Clients retain 100% ownership of their domains, Shopify/WordPress stores, Meta Business Managers, Google Ads accounts, and customer databases.
+              </li>
+              <li>
+                <strong className="text-[#0F172A]">Timely Approvals &amp; Assets:</strong> Delivery timelines rely on prompt client review of staging builds, creative assets, and delegated platform access.
+              </li>
+              <li>
+                <strong className="text-[#0F172A]">Platform Policy Compliance:</strong> Clients agree that promoted products, claims, and landing pages comply with applicable advertising network rules and consumer protection laws.
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* Part 2 */}
+      <section className="relative bg-[#FFFFFF] text-[#0F172A] py-16 overflow-hidden">
+        <AnimatedSectionBg mode="light-icons" seed={5} />
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 space-y-8 text-sm sm:text-base leading-relaxed relative z-10">
+          <div className="bg-[#F8FAFC]/95 border border-[#E3EAF3] rounded-2xl p-6 sm:p-8 shadow-sm space-y-4">
+            <h2 className="text-xl sm:text-2xl font-display font-bold text-[#086CE8] uppercase tracking-tight">
+              4. Intellectual Property Rights
+            </h2>
+            <p className="text-[#475569]">
+              Upon full settlement of agreed milestone fees, ownership of custom client deliverables transfers directly to the Client in accordance with the signed Statement of Work. Proprietary agency frameworks, code libraries, case studies, logos, and copy displayed on this website remain the intellectual property of Intrax Solutions and may not be duplicated without written permission.
+            </p>
+          </div>
+
+          <div className="bg-[#F8FAFC]/95 border border-[#E3EAF3] rounded-2xl p-6 sm:p-8 shadow-sm space-y-4">
+            <h2 className="text-xl sm:text-2xl font-display font-bold text-[#086CE8] uppercase tracking-tight">
+              5. Billing, Ad Spend &amp; Confidentiality
+            </h2>
+            <p className="text-[#475569]">
+              Agency service retainers and project milestone invoices are separate from third-party advertising budgets (Meta, Google, TikTok, Snapchat), which are billed directly to the client&apos;s payment method inside the client&apos;s own ad account. Both parties agree to maintain strict confidentiality regarding proprietary store revenue data, ad account telemetry, supplier terms, and unreleased creative strategies.
+            </p>
+          </div>
+
+          <div className="bg-[#F8FAFC]/95 border border-[#E3EAF3] rounded-2xl p-6 sm:p-8 shadow-sm space-y-4">
+            <h2 className="text-xl sm:text-2xl font-display font-bold text-[#086CE8] uppercase tracking-tight">
+              6. Performance Disclaimers &amp; Limitation of Liability
+            </h2>
+            <p className="text-[#475569]">
+              While Intrax Solutions applies battle-tested creative, conversion, and media-buying systems backed by real historical case studies, marketplace outcomes depend on external factors including product-market fit, pricing, inventory availability, and ad network auctions. To the fullest extent permitted by law, Intrax Solutions shall not be liable for indirect or consequential damages arising from third-party platform outages or website downtime beyond our control.
+            </p>
+          </div>
+
+          <div className="bg-[#F0F6FF] border border-[#086CE8]/30 rounded-2xl p-6 sm:p-8 shadow-sm">
+            <h2 className="text-xl sm:text-2xl font-display font-bold text-[#086CE8] uppercase tracking-tight mb-4">
+              7. Contact &amp; Legal Inquiries
+            </h2>
+            <ul className="list-disc pl-6 space-y-2 text-[#334155]">
+              <li>
+                Email:{' '}
                 <a href="mailto:contact@intrexsolutions.com" className="text-[#086CE8] font-bold hover:underline">
                   contact@intrexsolutions.com
                 </a>
               </li>
               <li>
-                By visiting:{' '}
+                Contact Page:{' '}
                 <Link to="/contact" className="text-[#086CE8] font-bold hover:underline">
-                  /contact
+                  intrexsolutions.com/contact
                 </Link>
               </li>
               <li>
-                By phone / WhatsApp:{' '}
+                WhatsApp / Phone:{' '}
                 <a
                   href="https://wa.me/923126109121"
                   target="_blank"

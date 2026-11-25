@@ -16,7 +16,6 @@ export const CalendlyEmbed: React.FC<CalendlyEmbedProps> = ({ url }) => {
   useEffect(() => {
     const initializeCalendly = () => {
       if (window.Calendly && containerRef.current) {
-        // Clear anything in the container before initializing
         containerRef.current.innerHTML = '';
         window.Calendly.initInlineWidget({
           url: `${url}?hide_landing_page_details=1&hide_gdpr_banner=1`,
@@ -25,7 +24,9 @@ export const CalendlyEmbed: React.FC<CalendlyEmbedProps> = ({ url }) => {
       }
     };
 
-    const existingScript = document.querySelector('script[src="https://assets.calendly.com/assets/external/widget.js"]');
+    const existingScript = document.querySelector(
+      'script[src="https://assets.calendly.com/assets/external/widget.js"]'
+    );
 
     if (existingScript) {
       if (window.Calendly) {
@@ -49,11 +50,9 @@ export const CalendlyEmbed: React.FC<CalendlyEmbedProps> = ({ url }) => {
   }, [url]);
 
   return (
-    <div 
+    <div
       ref={containerRef}
-      className="w-full min-w-[320px] h-[700px]" 
-      style={{ minHeight: '700px' }}
+      className="w-full min-w-0 h-[560px] sm:h-[640px] lg:h-[680px]"
     />
   );
 };
-

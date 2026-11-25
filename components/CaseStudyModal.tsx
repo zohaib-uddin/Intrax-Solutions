@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { type CaseStudyRecord } from '../lib/api';
+import { ProtectedLogoImage } from './ProtectedLogoImage';
 
 interface CaseStudyModalProps {
   studies: CaseStudyRecord[];
@@ -40,6 +41,7 @@ export const CaseStudyModal: React.FC<CaseStudyModalProps> = ({
     <div
       className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-[#080D18]/90 backdrop-blur-md"
       onClick={onClose}
+      onContextMenu={(e) => e.preventDefault()}
       role="dialog"
       aria-modal="true"
       aria-label={`${current.title} preview`}
@@ -47,6 +49,7 @@ export const CaseStudyModal: React.FC<CaseStudyModalProps> = ({
       <div
         className="relative w-full max-w-5xl max-h-[92vh] overflow-y-auto bg-[#111C2E] border border-[#25344B] rounded-2xl shadow-2xl p-6 sm:p-8 text-white"
         onClick={(e) => e.stopPropagation()}
+        onContextMenu={(e) => e.preventDefault()}
       >
         {/* Modal Header */}
         <div className="flex flex-wrap items-center justify-between gap-4 pb-5 mb-6 border-b border-[#25344B]">
@@ -68,26 +71,27 @@ export const CaseStudyModal: React.FC<CaseStudyModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-10 h-10 rounded-xl bg-[#17243A] border border-[#25344B] hover:border-[#086CE8] text-white flex items-center justify-center transition-colors"
+            className="w-10 h-10 rounded-xl bg-[#17243A] border border-[#25344B] hover:border-[#086CE8] text-white flex items-center justify-center transition-colors cursor-pointer"
             aria-label="Close modal"
           >
             <X size={20} />
           </button>
         </div>
 
-        {/* Full-Resolution Natural-Height Image Frame with Left/Right Arrows */}
-        <div className="relative bg-[#080D18] rounded-xl border border-[#25344B] overflow-hidden flex items-center justify-center mb-6">
-          <img
+        {/* Full-Resolution Natural-Height Protected Image Frame with Left/Right Arrows */}
+        <div className="relative bg-[#080D18] rounded-xl border border-[#25344B] overflow-hidden flex items-center justify-center mb-6 min-h-[280px] sm:min-h-[380px]">
+          <ProtectedLogoImage
             src={current.image}
             alt={`Intrax Solutions ${current.title}`}
-            className="w-full h-auto max-h-[65vh] object-contain mx-auto"
-            referrerPolicy="no-referrer"
+            className="min-h-[280px] sm:min-h-[380px] flex items-center justify-center"
+            imgClassName="w-full h-auto max-h-[65vh] object-contain mx-auto"
+            logoSize="lg"
           />
 
           <button
             type="button"
             onClick={handlePrev}
-            className="absolute left-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-[#080D18]/85 hover:bg-[#086CE8] border border-[#25344B] text-white flex items-center justify-center shadow-lg transition-all"
+            className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-[#080D18]/85 hover:bg-[#086CE8] border border-[#25344B] text-white flex items-center justify-center shadow-lg transition-all cursor-pointer"
             aria-label="Previous case study"
           >
             <ChevronLeft size={22} />

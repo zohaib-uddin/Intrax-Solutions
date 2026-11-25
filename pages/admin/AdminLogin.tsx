@@ -7,7 +7,7 @@ import { BrandLogo } from '../../components/BrandLogo';
 import { Button } from '../../components/Button';
 
 export const AdminLogin: React.FC = () => {
-  const { isAuthenticated, login, claim } = useAdminAuth();
+  const { isAuthenticated, isLoading, login, claim } = useAdminAuth();
   const navigate = useNavigate();
 
   const [checkingStatus, setCheckingStatus] = useState(true);
@@ -21,10 +21,10 @@ export const AdminLogin: React.FC = () => {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (isAuthenticated) {
+    if (!isLoading && isAuthenticated) {
       navigate('/admin', { replace: true });
     }
-  }, [isAuthenticated, navigate]);
+  }, [isLoading, isAuthenticated, navigate]);
 
   useEffect(() => {
     let mounted = true;
