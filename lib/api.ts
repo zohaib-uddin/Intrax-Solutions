@@ -63,6 +63,16 @@ export interface AdminDashboardStats {
   recentMessages: ContactMessageRecord[];
 }
 
+const API_BASE = ((import.meta as { env?: Record<string, string> }).env?.VITE_API_BASE_URL || '').replace(
+  /\/+$/,
+  ''
+);
+
+export function apiUrl(path: string): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  return `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`;
+}
+
 async function parseJson<T>(res: Response): Promise<T> {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -72,17 +82,17 @@ async function parseJson<T>(res: Response): Promise<T> {
 }
 
 export async function fetchCaseStudies(): Promise<CaseStudyRecord[]> {
-  const res = await fetch('/api/case-studies');
+  const res = await fetch(apiUrl('/api/case-studies'));
   return parseJson<CaseStudyRecord[]>(res);
 }
 
 export async function fetchPortfolios(): Promise<PortfolioRecord[]> {
-  const res = await fetch('/api/portfolios');
+  const res = await fetch(apiUrl('/api/portfolios'));
   return parseJson<PortfolioRecord[]>(res);
 }
 
 export async function fetchTestimonials(): Promise<TestimonialRecord[]> {
-  const res = await fetch('/api/testimonials');
+  const res = await fetch(apiUrl('/api/testimonials'));
   return parseJson<TestimonialRecord[]>(res);
 }
 
@@ -93,7 +103,7 @@ export async function submitContactMessage(payload: {
   subject: string;
   message: string;
 }): Promise<{ message: string; id: number; syncedToSheet: boolean }> {
-  const res = await fetch('/api/contact', {
+  const res = await fetch(apiUrl('/api/contact'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
@@ -102,7 +112,7 @@ export async function submitContactMessage(payload: {
 }
 
 export async function fetchAdminStatus(): Promise<{ needsClaim: boolean; envConfigured: boolean }> {
-  const res = await fetch('/api/admin/status', { credentials: 'include' });
+  const res = await fetch(apiUrl('/api/admin/status'), { credentials: 'include' });
   return parseJson(res);
 }
 
@@ -111,7 +121,7 @@ export async function claimFirstAdmin(payload: {
   email: string;
   password: string;
 }): Promise<{ token: string; admin: AdminUserInfo }> {
-  const res = await fetch('/api/admin/claim', {
+  const res = await fetch(apiUrl('/api/admin/claim'), {
     method: 'POST',
     credentials: 'include',
     headers: {
@@ -127,7 +137,7 @@ export async function loginAdmin(payload: {
   email: string;
   password: string;
 }): Promise<{ token: string; admin: AdminUserInfo }> {
-  const res = await fetch('/api/admin/login', {
+  const res = await fetch(apiUrl('/api/admin/login'), {
     method: 'POST',
     credentials: 'include',
     headers: {
@@ -140,7 +150,7 @@ export async function loginAdmin(payload: {
 }
 
 export async function fetchCurrentAdmin(): Promise<{ admin: AdminUserInfo }> {
-  const res = await fetch('/api/admin/me', {
+  const res = await fetch(apiUrl('/api/admin/me'), {
     credentials: 'include',
     headers: { 'X-Requested-With': 'XMLHttpRequest' },
   });
@@ -148,7 +158,7 @@ export async function fetchCurrentAdmin(): Promise<{ admin: AdminUserInfo }> {
 }
 
 export async function logoutAdmin(): Promise<void> {
-  const res = await fetch('/api/admin/logout', {
+  const res = await fetch(apiUrl('/api/admin/logout'), {
     method: 'POST',
     credentials: 'include',
     headers: { 'X-Requested-With': 'XMLHttpRequest' },
@@ -169,7 +179,7 @@ export async function adminFetchJson<T>(
   if (options.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
-  const res = await fetch(url, {
+  const res = await fetch(apiUrl(url), {
     ...options,
     credentials: 'include',
     headers,
@@ -184,7 +194,7 @@ export async function downloadMessagesExcel(token?: string | null): Promise<void
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
-  const res = await fetch('/api/admin/messages/export', {
+  const res = await fetch(apiUrl('/api/admin/messages/export'), {
     credentials: 'include',
     headers,
   });

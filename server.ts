@@ -41,6 +41,54 @@ const revokedJtis = new Set<string>();
 app.use(express.json({ limit: '15mb' }));
 app.use(express.urlencoded({ limit: '15mb', extended: true }));
 
+// Optional CORS support when static dist/ is hosted on another domain (e.g. Hostinger) and points to this server via VITE_API_BASE_URL
+const ALLOWED_ORIGINS = (process.env.FRONTEND_ORIGIN || '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && (ALLOWED_ORIGINS.includes(origin) || ALLOWED_ORIGINS.includes('*'))) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,X-Requested-With');
+    res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
+    if (req.method === 'OPTIONS') {
+      return res.sendStatus(204);
+    }
+  }
+  return next();
+});
+
+const ASSET_IMAGE_MAP: Record<string, string> = {
+  'agency_analytics_dashboard.jpg': 'results.webp',
+  'case_study_revenue_chart.jpg': 'images.jfif',
+  'case_study_meta_roas.jpg': 'images1.jfif',
+  'brand_portfolio_showcase.jpg': 'images2.jfif',
+};
+
+app.get('/logo.svg', (_req, res, next) => {
+  const logoPath = path.join(process.cwd(), 'logo.svg');
+  if (fs.existsSync(logoPath)) {
+    return res.sendFile(logoPath);
+  }
+  return next();
+});
+
+app.get('/images/:fileName', (req, res, next) => {
+  const mapped = ASSET_IMAGE_MAP[path.basename(req.params.fileName)];
+  if (mapped) {
+    const assetPath = path.join(process.cwd(), 'src', 'assets', mapped);
+    if (fs.existsSync(assetPath)) {
+      return res.sendFile(assetPath);
+    }
+  }
+  return next();
+});
+
 // ---------------- Security & Validation Helpers ----------------
 
 function hashPassword(password: string): string {
